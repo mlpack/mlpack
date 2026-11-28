@@ -280,10 +280,13 @@ pipeline
             {
               always
               {
-                if (currentBuild.currentResult == 'SUCCESS')
-                  script { u.updateMatrixJobStatus(env.target, 'passed', true) }
-                else
-                  script { u.updateMatrixJobStatus(env.target, 'failed', true) }
+                script
+                {
+                  if (currentBuild.currentResult == 'SUCCESS')
+                    u.updateMatrixJobStatus(env.target, 'passed', true)
+                  else
+                    u.updateMatrixJobStatus(env.target, 'failed', true)
+                }
               }
             }
           }
