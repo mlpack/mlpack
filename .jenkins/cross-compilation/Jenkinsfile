@@ -262,6 +262,7 @@ pipeline
                       || echo "Test failure or other problem.";
 
                   # Clean up afterwards.
+                  touch reports/mlpack_test.${target}.junit.xml;
                   scp ${SCP_OPTS} jenkins@${target}:test_${BRANCH_NAME}_${BUILD_ID}/reports/mlpack_test.junit.xml reports/mlpack_test.${target}.junit.xml;
                   ssh jenkins@${target} -t rm -rf test_${BRANCH_NAME}_${BUILD_ID}/;
                 '''
@@ -269,7 +270,7 @@ pipeline
 
               script
               {
-                junit(allowEmptyResults: true,
+                junit(allowEmptyResults: false,
                       skipPublishingChecks: true,
                       testResults: '**/reports/mlpack_test.*.junit.xml')
               }
@@ -277,14 +278,12 @@ pipeline
 
             post
             {
-              success
+              always
               {
-                script { u.updateMatrixJobStatus(env.target, 'passed', true) }
-              }
-
-              failure
-              {
-                script { u.updateMatrixJobStatus(env.target, 'failed', true) }
+                if (currentBuild.currentResult == 'SUCCESS')
+                  script { u.updateMatrixJobStatus(env.target, 'passed', true) }
+                else
+                  script { u.updateMatrixJobStatus(env.target, 'failed', true) }
               }
             }
           }
