@@ -124,6 +124,11 @@ def updateMatrixJobStatus(String target, String status, boolean finished)
   }
 
   def local_status = prepareMatrixJobStatusString()
+  // just so we can watch...
+  for (x in this.matrixRunning)
+  {
+    local_status += " running " + x
+  }
   def job_status = 'IN_PROGRESS'
   // Set the job status correctly if we are finished.
   if (this.matrixRunning.empty)
