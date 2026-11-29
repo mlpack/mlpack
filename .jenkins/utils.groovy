@@ -138,13 +138,22 @@ def updateMatrixJobStatus(String target, String status, boolean finished)
     {
       job_status = 'SUCCESS'
     }
-  }
 
-  publishChecks(name: this.name,
-                status: job_status,
-                title: local_status,
-                text: local_status,
-                detailsURL: currentBuild.absoluteUrl + 'stages')
+    publishChecks(name: this.name,
+                  status: 'COMPLETED',
+                  conclusion: job_status,
+                  title: local_status,
+                  text: local_status,
+                  detailsURL: currentBuild.absoluteUrl + 'stages')
+  }
+  else
+  {
+    publishChecks(name: this.name,
+                  status: 'IN_PROGRESS',
+                  title: local_status,
+                  text: local_status,
+                  detailsURL: currentBuild.absoluteUrl + 'stages')
+  }
 }
 
 return this
