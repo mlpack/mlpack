@@ -124,11 +124,6 @@ def updateMatrixJobStatus(String target, String status, boolean finished)
   }
 
   def local_status = prepareMatrixJobStatusString()
-  // just so we can watch...
-  for (x in this.matrixRunning)
-  {
-    local_status += " running " + x
-  }
   def job_status = 'IN_PROGRESS'
   // Set the job status correctly if we are finished.
   if (this.matrixRunning.empty)
@@ -146,7 +141,7 @@ def updateMatrixJobStatus(String target, String status, boolean finished)
   }
 
   publishChecks(name: this.name,
-                status: 'IN_PROGRESS',
+                status: job_status,
                 title: local_status,
                 text: local_status,
                 detailsURL: currentBuild.absoluteUrl + 'stages')
