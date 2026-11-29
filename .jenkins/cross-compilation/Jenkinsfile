@@ -96,6 +96,9 @@ pipeline
       {
         script
         {
+          cleanWs(deleteDirs: true,
+                  disableDeferredWipeout: true,
+                  notFailBuild: true)
           checkout scm
           u = load '.jenkins/utils.groovy'
           // Initialize the Github status to show that all jobs are queued.
@@ -156,6 +159,9 @@ pipeline
             {
               script
               {
+                cleanWs(deleteDirs: true,
+                        disableDeferredWipeout: true,
+                        notFailBuild: true)
                 u.updateMatrixJobStatus(env.target, 'building', false)
                 checkout scm
               }
