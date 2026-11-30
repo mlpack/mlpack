@@ -126,7 +126,7 @@ def updateMatrixJobStatus(String target, String status, boolean finished)
   def local_status = prepareMatrixJobStatusString()
   def job_status = 'IN_PROGRESS'
   // Set the job status correctly if we are finished.
-  if (this.matrixRunning.empty)
+  if (!this.matrixRunning)
   {
     local_status += " matrix running is empty"
     // Check if any of the jobs failed.
