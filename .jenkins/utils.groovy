@@ -128,6 +128,7 @@ def updateMatrixJobStatus(String target, String status, boolean finished)
   // Set the job status correctly if we are finished.
   if (this.matrixRunning.empty)
   {
+    local_status += " matrix running is empty"
     // Check if any of the jobs failed.
     if (this.matrixStatus.containsKey("failed") &&
         !this.matrixStatus["failed"].empty)
@@ -148,6 +149,7 @@ def updateMatrixJobStatus(String target, String status, boolean finished)
   }
   else
   {
+    local_status += " matrix running is not empty"
     publishChecks(name: this.name,
                   status: 'IN_PROGRESS',
                   title: local_status,
