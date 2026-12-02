@@ -38,7 +38,7 @@ class NaiveKernelRule
                                 KernelType kernel)
   {
     // Construct the kernel matrix.
-    MatType kernelMatrix(data.n_cols, data.n_cols, GetFillType<MatType>::none);;
+    MatType kernelMatrix(data.n_cols, data.n_cols, GetFillType<MatType>::none);
 
     // Note that we only need to calculate the upper triangular part of the
     // kernel matrix, since it is symmetric. This helps minimize the number of
