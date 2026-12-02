@@ -7,13 +7,18 @@ matrix `K`, which is a large square matrix whose dimensions are the same as the
 number of points in the data---so, for datasets above ~100k points, it is often
 infeasible to compute `K` at all.
 
-The Nyström method approximates the kernel matrix `K` as a low-rank matrix,
-using a small sample of the points in the dataset.  It computes the low-rank
-matrix `G`, such that
+The Nyström method uses a subset of `m` points and combines
+to form a low-rank approximation `G` of the original `n` x `n` kernel matrix `K`:
 
 ```
 K ~= G * G.t()
 ```
+
+Because it computes only roughly `n * m` kernel values instead of `n * n`, and
+works with these small matrices rather than the full one, the cost of computing
+the kernel matrix drops from `O(n³)` to roughly `O(nm²)`.  Therefore, the kernel
+algorithm is accelerated, and much less memory is used, as only the `n` x `m`
+matrix `G` needs to be stored instead of the full `n` x `n` kernel matrix.
 
 mlpack's `NystroemMethod` class supports arbitrary kernel function types
 and arbitrary strategies for selecting the sample of points to use.  The class
@@ -154,6 +159,13 @@ approximation, but will take longer to compute.
 
 ### Simple examples
 
+The examples below use the `NystroemMethod` class directly.  To see the Nyström
+method in use with other kernel techniques, see these examples:
+
+ * [`KernelPCA` with the Nyström method](kernel_pca.md#advanced-examples)
+
+---
+
 Use the Nyström method to approximate the kernel matrix of the cloud dataset
 when using a polynomial kernel of degree 3.
 
@@ -247,6 +259,8 @@ arma::fvec s = arma::svd(g);
 std::cout << "Top 10 singular values of low-rank approximate kernel matrix: "
     << s.subvec(0, 9).t();
 ```
+
+---
 
 ### Advanced functionality: template parameters
 
