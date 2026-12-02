@@ -3,12 +3,12 @@
 The `NystroemMethod` class implements the Nyström method, a technique useful for
 kernel-based algorithms on large-scale data.  Almost all kernel-based algorithms
 (like [`KernelPCA`](kernel_pca.md)) depend on the computation of the kernel
-matrix `K`, which is a large square matrix whose dimensions are the same as the
-number of points in the data---so, for datasets above ~100k points, it is often
-infeasible to compute `K` at all.
+matrix `K`, which is a large square matrix.  If the number of points in the data
+is `n`, then `K` has size `n x n`---for datasets above ~100k points, `K` is so
+large it cannot even be computed on most systems!
 
-The Nyström method uses a subset of `m` points and combines
-to form a low-rank approximation `G` of the original `n` x `n` kernel matrix `K`:
+The Nyström method uses a subset of `m` points and combines to form a low-rank
+approximation `G` of the original `n x n` kernel matrix `K`:
 
 ```
 K ~= G * G.t()
@@ -17,8 +17,8 @@ K ~= G * G.t()
 Because it computes only roughly `n * m` kernel values instead of `n * n`, and
 works with these small matrices rather than the full one, the cost of computing
 the kernel matrix drops from `O(n³)` to roughly `O(nm²)`.  Therefore, the kernel
-algorithm is accelerated, and much less memory is used, as only the `n` x `m`
-matrix `G` needs to be stored instead of the full `n` x `n` kernel matrix.
+algorithm is accelerated, and much less memory is used, as only the `n x m`
+matrix `G` needs to be stored instead of the full `n x n` kernel matrix.
 
 mlpack's `NystroemMethod` class supports arbitrary kernel function types
 and arbitrary strategies for selecting the sample of points to use.  The class
