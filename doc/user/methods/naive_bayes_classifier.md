@@ -105,7 +105,7 @@ If training is not done as part of the constructor call, it can be done with the
 | **name** | **type** | **description** | **default** |
 |----------|----------|-----------------|-------------|
 | `point` | [`arma::vec`](../matrices.md) | [Column-major](../matrices.md) training point (i.e. one column). | _(N/A)_ |
-| `label` | `size_t` | Training label, in range `0` to `numClasses - 1` (inclusive). | _(N/A)_ |
+| `label` | `size_t` | Training label, [between `0` and `numClasses - 1`](../core/normalizing_labels.md) (inclusive). | _(N/A)_ |
 
 ***Note***: when performing incremental training, if `data` has a different
 dimensionality than the model, or if `numClasses` is different, the model will
