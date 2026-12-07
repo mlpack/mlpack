@@ -140,6 +140,18 @@ class LoadCSV
   inline void CategoricalMatColSize(std::stringstream& lineStream, size_t& col,
                                     const char delim);
 
+  /**
+   * Read the next token from the line into `token`, joining a quoted field
+   * that contains the delimiter back into one token.  If the closing quote is
+   * missing, the rest of the line is used.
+   *
+   * @param lineStream a single row of data.
+   * @param token the token that was read.
+   * @param delim the delimiter character.
+   */
+  inline void GetToken(std::stringstream& lineStream, std::string& token,
+                       const char delim);
+
   // Functions common to both numeric & categorical parser.
   /**
    * Get the size of Categorical matrix.

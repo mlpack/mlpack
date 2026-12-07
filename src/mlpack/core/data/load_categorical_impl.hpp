@@ -36,14 +36,31 @@ inline void LoadCSV::CategoricalMatColSize(
   std::string token;
   while (lineStream.good())
   {
-    std::getline(lineStream, token, delim);
-
-    if (token[0] == '"' && token[token.size() - 1] != '"')
-    {
-      while (token[token.size() - 1] != '"')
-        std::getline(lineStream, token, delim);
-    }
+    GetToken(lineStream, token, delim);
     ++col;
+  }
+}
+
+inline void LoadCSV::GetToken(std::stringstream& lineStream,
+                              std::string& token,
+                              const char delim)
+{
+  std::getline(lineStream, token, delim);
+  // Remove whitespace from either side.
+  Trim(token);
+
+  if (token.size() < 2 || token[0] != '"' || token.back() == '"')
+    return;
+
+  // This is the first part of a quoted field that contains the delimiter.
+  std::string piece;
+  while (lineStream.good())
+  {
+    std::getline(lineStream, piece, delim);
+    token += delim;
+    token += piece;
+    if (!piece.empty() && piece.back() == '"')
+      break;
   }
 }
 
@@ -116,21 +133,7 @@ bool LoadCSV::InitializeTransposeMapper(size_t& rows, size_t& cols,
 
       while (lineStream.good())
       {
-        std::getline(lineStream, token, delim);
-        // Remove whitespace from either side
-        Trim(token);
-
-        if (token[0] == '"' && token[token.size() - 1] != '"')
-        {
-          std::string tok = token;
-          while (token[token.size() - 1] != '"')
-          {
-            tok += delim;
-            std::getline(lineStream, token, delim);
-            tok += token;
-          }
-          token = tok;
-        }
+        GetToken(lineStream, token, delim);
         info.template MapFirstPass<T>(std::move(token), dim++);
       }
     }
@@ -209,21 +212,7 @@ bool LoadCSV::InitializeMapper(size_t& rows, size_t& cols,
 
       while (lineStream.good())
       {
-        std::getline(lineStream, token, delim);
-        // Remove whitespace from either side.
-        Trim(token);
-
-        if (token[0] == '"' && token[token.size() - 1] != '"')
-        {
-          std::string tok = token;
-          while (token[token.size() - 1] != '"')
-          {
-            tok += delim;
-            std::getline(lineStream, token, delim);
-            tok += token;
-          }
-          token = tok;
-        }
+        GetToken(lineStream, token, delim);
         info.template MapFirstPass<T>(std::move(token), rows - 1);
       }
     }
@@ -238,7 +227,8 @@ bool LoadCSV::TransposeParse(arma::Mat<T>& inout,
 {
   // Get matrix size.  This also initializes infoSet correctly.
   size_t rows, cols;
-  InitializeTransposeMapper<T>(rows, cols, infoSet, fatal);
+  if (!InitializeTransposeMapper<T>(rows, cols, infoSet, fatal))
+    return false;
 
   // Set the matrix size.
   inout.set_size(rows, cols);
@@ -266,22 +256,13 @@ bool LoadCSV::TransposeParse(arma::Mat<T>& inout,
 
     while (lineStream.good())
     {
-      std::getline(lineStream, token, delim);
-      // Remove whitespaces from either side.
-      Trim(token);
-
-      if (token[0] == '"' && token[token.size() - 1] != '"')
+      GetToken(lineStream, token, delim);
+      if (row >= rows)
       {
-        // First part of the string.
-        std::string tok = token;
-        while (token[token.size() - 1] != '"')
-        {
-          tok += delim;
-          std::getline(lineStream, token, delim);
-          tok += token;
-        }
-        token = tok;
+        ++row; // Too many dimensions; reported below.
+        break;
       }
+
       inout(row, col) = infoSet.template MapString<T>(std::move(token), row);
       row++;
     }
@@ -313,7 +294,8 @@ bool LoadCSV::NonTransposeParse(arma::Mat<T>& inout,
 {
   // Get the size of the matrix.
   size_t rows, cols;
-  InitializeMapper<T>(rows, cols, infoSet, fatal);
+  if (!InitializeMapper<T>(rows, cols, infoSet, fatal))
+    return false;
 
   // Set up output matrix.
   inout.set_size(rows, cols);
@@ -343,21 +325,13 @@ bool LoadCSV::NonTransposeParse(arma::Mat<T>& inout,
       if (token == "\t")
         token.clear();
 
-      std::getline(lineStream, token, delim);
-      // Remove whitespace from either side.
-      Trim(token);
-
-      if (token[0] == '"' && token[token.size() - 1] != '"')
+      GetToken(lineStream, token, delim);
+      if (col >= cols)
       {
-        std::string tok = token;
-        while (token[token.size() - 1] != '"')
-        {
-          tok += delim;
-          std::getline(lineStream, token, delim);
-          tok += token;
-        }
-        token = tok;
+        ++col; // Too many points; reported below.
+        break;
       }
+
       inout(row, col++) = infoSet.template MapString<T>(std::move(token), row);
     }
 
