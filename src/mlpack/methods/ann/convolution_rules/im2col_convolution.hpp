@@ -76,6 +76,18 @@ class Im2ColConvolution : public BaseConvolution<BorderMode>
       Im2ColConvolution::InitalizeOutput(inputPadded, filter, output, dW, dH,
           dilationW, dilationH, outMaps);
 
+    // Use the input directly instead of creating a copy in the case of 1x1
+    // filter with 1 stride.
+    if (filter.n_rows == 1 && filter.n_cols == 1 && dW == 1 && dH == 1)
+    {
+      MatType in2col, fil2col, tempOutput;
+      MakeAlias(in2col, input, input.n_rows * input.n_cols, inMaps);
+      MakeAlias(fil2col, filter, inMaps, outMaps);
+      MakeAlias(tempOutput, output, output.n_rows * output.n_cols, outMaps);
+      tempOutput += in2col * fil2col;
+      return;
+    }
+
     // `im2row` is held transposed.
     MatType im2row(filter.n_rows * filter.n_cols * input.n_slices,
         output.n_rows * output.n_cols, GetFillType<MatType>::none);
