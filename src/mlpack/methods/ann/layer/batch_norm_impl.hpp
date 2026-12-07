@@ -250,17 +250,21 @@ void BatchNorm<MatType>::Forward(
   }
   else
   {
-    // Normalize the input and scale and shift the output.
+    // Normalize the input and scale and shift the output,
+    // with one scale and one shift per unit.
+    const MatType scale = gamma / sqrt(runningVariance + ElemType(eps));
+    const MatType shift = beta - runningMean % scale;
+
     output = input;
     CubeType outputTemp;
     MakeAlias(outputTemp, output, inputSize, inputUnits,
         batchSize * higherDimension, 0, false);
 
-    outputTemp.each_slice() -= repmat(runningMean.t(), inputSize, 1);
-    outputTemp.each_slice() /= sqrt(repmat(runningVariance.t(),
-        inputSize, 1) + ElemType(eps));
-    outputTemp.each_slice() %= repmat(gamma.t(), inputSize, 1);
-    outputTemp.each_slice() += repmat(beta.t(), inputSize, 1);
+    for (size_t i = 0; i < outputTemp.n_slices; ++i)
+    {
+      outputTemp.slice(i).each_row() %= scale.t();
+      outputTemp.slice(i).each_row() += shift.t();
+    }
   }
 }
 
