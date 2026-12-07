@@ -89,13 +89,38 @@ class Im2ColConvolution : public BaseConvolution<BorderMode>
     }
 
     // `im2row` is held transposed.
-    MatType im2row(filter.n_rows * filter.n_cols * input.n_slices,
-        output.n_rows * output.n_cols, GetFillType<MatType>::none);
+    static thread_local MatType im2row;
+    im2row.set_size(filter.n_rows * filter.n_cols * input.n_slices,
+        output.n_rows * output.n_cols);
     // Arrange im2row so that each row has patches from each input map.
-    for (size_t i = 0; i < input.n_slices; ++i)
+    if (dilationW == 1 && dilationH == 1)
     {
-      Im2Row(inputPadded.slice(i), im2row, filter.n_rows, filter.n_cols,
-          filter.n_rows * filter.n_cols * i, dW, dH, dilationW, dilationH);
+      using ElemType = typename MatType::elem_type;
+      ElemType* out = im2row.memptr();
+      for (size_t j = 0; j < output.n_cols; ++j)
+      {
+        for (size_t i = 0; i < output.n_rows; ++i)
+        {
+          for (size_t s = 0; s < inMaps; ++s)
+          {
+            for (size_t k = 0; k < filter.n_cols; ++k)
+            {
+              const ElemType* in = inputPadded.slice_colptr(s, j * dH + k) +
+                  i * dW;
+              for (size_t r = 0; r < filter.n_rows; ++r)
+                *out++ = in[r];
+            }
+          }
+        }
+      }
+    }
+    else
+    {
+      for (size_t i = 0; i < input.n_slices; ++i)
+      {
+        Im2Row(inputPadded.slice(i), im2row, filter.n_rows, filter.n_cols,
+            filter.n_rows * filter.n_cols * i, dW, dH, dilationW, dilationH);
+      }
     }
 
     // The filters already have the correct order in memory, just reshape it.
@@ -146,8 +171,9 @@ class Im2ColConvolution : public BaseConvolution<BorderMode>
           dilationW, dilationH, filter.n_slices);
 
     // `im2row` is held transposed.
-    MatType im2row(filter.n_rows * filter.n_cols, output.n_rows * output.n_cols,
-        GetFillType<MatType>::none);
+    static thread_local MatType im2row;
+    im2row.set_size(filter.n_rows * filter.n_cols,
+        output.n_rows * output.n_cols);
     Im2Row(inputPadded, im2row, filter.n_rows, filter.n_cols, 0, dW, dH,
         dilationW, dilationH);
 
