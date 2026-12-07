@@ -156,7 +156,11 @@ bool LoadCSV::InitializeMapper(size_t& rows, size_t& cols,
   // First, count the number of rows in the file (this is the dimensionality).
   std::string line;
   while (std::getline(inFile, line))
-    ++rows;
+  {
+    Trim(line);
+    if (!line.empty())
+      ++rows;
+  }
 
   // Reset the DatasetInfo object, if needed.
   if (info.Dimensionality() == 0)
@@ -176,22 +180,21 @@ bool LoadCSV::InitializeMapper(size_t& rows, size_t& cols,
     return false;
   }
 
-  // Now, jump back to the beginning of the file.
+  // Now, jump back to the beginning of the file and extract the number of
+  // columns.
   inFile.clear();
   inFile.seekg(0, std::ios::beg);
   rows = 0;
+  cols = CategoricalMatrixSize(inFile, delim).second;
 
   while (std::getline(inFile, line))
   {
-    ++rows;
     // Remove whitespaces from either side.
     Trim(line);
-    if (rows == 1)
-    {
-      // Extract the number of columns.
-      std::pair<size_t, size_t> dimen = CategoricalMatrixSize(inFile, delim);
-      cols = dimen.second;
-    }
+    if (line.empty())
+      continue;
+
+    ++rows;
 
     // I guess this is technically a second pass, but that's ok... still the
     // same idea...
@@ -251,6 +254,9 @@ bool LoadCSV::TransposeParse(arma::Mat<T>& inout,
   {
     // Remove whitespaces from either side.
     Trim(line);
+    if (line.empty())
+      continue;
+
     // Reset the row we are looking at.  (Remember this is transposed.)
     row = 0;
     std::stringstream lineStream;
@@ -323,6 +329,8 @@ bool LoadCSV::NonTransposeParse(arma::Mat<T>& inout,
   {
     // Remove whitespaces from either side.
     Trim(line);
+    if (line.empty())
+      continue;
 
     std::stringstream lineStream;
     std::string token;

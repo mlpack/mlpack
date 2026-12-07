@@ -165,8 +165,9 @@ class LoadCSV
     {
       // Get a row of data.
       std::getline(f, lineString);
-      if (lineString.size() == 0)
-        break;
+      Trim(lineString);
+      if (lineString.empty())
+        continue;
 
       lineStream.clear();
       lineStream.str(lineString);

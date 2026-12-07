@@ -2640,6 +2640,35 @@ TEST_CASE("ARFFTrailingNewlineTest", "[LoadSaveTest][tiny]")
 }
 
 /**
+ * Make sure blank lines in a categorical CSV are ignored.
+ */
+TEST_CASE("CategoricalCSVBlankLinesTest", "[LoadSaveTest][tiny]")
+{
+  fstream f;
+  f.open("test.csv", fstream::out | fstream::binary);
+  f << "\n";
+  f << "a, 1\n";
+  f << "  \n";
+  f << "b, 2\n";
+  f << "\n\n";
+  f.close();
+
+  for (const bool noTranspose : { false, true })
+  {
+    arma::mat dataset;
+    TextOptions opts = Categorical;
+    opts.NoTranspose() = noTranspose;
+
+    REQUIRE(Load("test.csv", dataset, opts) == true);
+    REQUIRE(dataset.n_rows == 2);
+    REQUIRE(dataset.n_cols == 2);
+    REQUIRE(opts.DatasetInfo().Dimensionality() == 2);
+  }
+
+  remove("test.csv");
+}
+
+/**
  * Test that a CSV with the wrong number of columns fails.
  */
 TEST_CASE("MalformedCSVTest", "[LoadSaveTest][tiny]")
