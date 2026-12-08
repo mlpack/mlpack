@@ -54,11 +54,6 @@ bool LoadImage(const std::vector<std::string>& files,
   unsigned char* imageBuf = nullptr;
   size_t i = 0;
 
-  // The channel count requested by the caller (0 means "use whatever the file
-  // has"). stb delivers this many channels per pixel when it is nonzero, while
-  // tempChannels reports the file's original channel count, which is not the
-  // size of the returned buffer. Sizing the matrix from tempChannels reads past
-  // the buffer when the two differ (e.g. an RGBA file loaded as RGB).
   const size_t requestedChannels = opts.Channels();
 
   while (i < files.size())
