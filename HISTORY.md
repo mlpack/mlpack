@@ -4,6 +4,7 @@
 
 _????-??-??_
 
+ * Fix memory issue when loading images (#4290).
  * Add support for caching downloaded datasets to `Load()` (#4103).
 
  * Templetize Scalar methods to allow using float types (#4229).
