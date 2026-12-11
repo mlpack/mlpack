@@ -36,14 +36,31 @@ inline void LoadCSV::CategoricalMatColSize(
   std::string token;
   while (lineStream.good())
   {
-    std::getline(lineStream, token, delim);
-
-    if (token[0] == '"' && token[token.size() - 1] != '"')
-    {
-      while (token[token.size() - 1] != '"')
-        std::getline(lineStream, token, delim);
-    }
+    GetToken(lineStream, token, delim);
     ++col;
+  }
+}
+
+inline void LoadCSV::GetToken(std::stringstream& lineStream,
+                              std::string& token,
+                              const char delim)
+{
+  std::getline(lineStream, token, delim);
+  // Remove whitespace from either side.
+  Trim(token);
+
+  if (token.size() < 2 || token[0] != '"' || token.back() == '"')
+    return;
+
+  // This is the first part of a quoted field that contains the delimiter.
+  std::string piece;
+  while (lineStream.good())
+  {
+    std::getline(lineStream, piece, delim);
+    token += delim;
+    token += piece;
+    if (!piece.empty() && piece.back() == '"')
+      break;
   }
 }
 
@@ -57,51 +74,38 @@ bool LoadCSV::InitializeTransposeMapper(size_t& rows, size_t& cols,
   // useful if, e.g., the MapPolicy needs to find which dimensions are numeric
   // or categorical.
 
-  // Reset to the start of the file.
+  // Reset to the start of the file and extract the number of dimensions.
   inFile.clear();
   inFile.seekg(0, std::ios::beg);
-  rows = 0;
+  rows = CategoricalMatrixSize(inFile, delim).second;
   cols = 0;
 
-  std::string line;
-  while (inFile.good())
+  if (info.Dimensionality() == 0)
   {
-    ++cols;
+    info.SetDimensionality(rows);
+  }
+  else if (info.Dimensionality() != rows)
+  {
+    if (fatal)
+      Log::Fatal << "LoadCSV(): given DatasetInfo has dimensionality "
+          << info.Dimensionality() << ", but data has dimensionality "
+          << rows << std::endl;
+    else
+      Log::Warn << "LoadCSV(): given DatasetInfo has dimensionality "
+          << info.Dimensionality() << ", but data has dimensionality "
+          << rows << std::endl;
+    return false;
+  }
 
-    if (cols == 1)
-    {
-      // Extract the number of dimensions.
-      std::pair<size_t, size_t> dimen = CategoricalMatrixSize(inFile, delim);
-      rows = dimen.second;
-
-      if (info.Dimensionality() == 0)
-      {
-        info.SetDimensionality(rows);
-      }
-      else if (info.Dimensionality() != rows)
-      {
-        if (fatal)
-          Log::Fatal << "LoadCSV(): given DatasetInfo has dimensionality "
-              << info.Dimensionality() << ", but data has dimensionality "
-              << rows << std::endl;
-        else
-          Log::Warn << "LoadCSV(): given DatasetInfo has dimensionality "
-              << info.Dimensionality() << ", but data has dimensionality "
-              << rows << std::endl;
-        return false;
-      }
-    }
-
-     std::getline(inFile, line);
-     // Remove whitespaces from either side.
-     Trim(line);
-
-    // If it's an empty line decrease cols and break.
-    if (line.size() == 0)
-    {
-      --cols;
+  std::string line;
+  while (std::getline(inFile, line))
+  {
+    // Remove whitespaces from either side, and skip empty lines.
+    Trim(line);
+    if (line.empty())
       continue;
-    }
+
+    ++cols;
 
     // If we need to do a first pass for the DatasetMapper, do it.
     if (MapPolicy::NeedsFirstPass)
@@ -116,21 +120,7 @@ bool LoadCSV::InitializeTransposeMapper(size_t& rows, size_t& cols,
 
       while (lineStream.good())
       {
-        std::getline(lineStream, token, delim);
-        // Remove whitespace from either side
-        Trim(token);
-
-        if (token[0] == '"' && token[token.size() - 1] != '"')
-        {
-          std::string tok = token;
-          while (token[token.size() - 1] != '"')
-          {
-            tok += delim;
-            std::getline(lineStream, token, delim);
-            tok += token;
-          }
-          token = tok;
-        }
+        GetToken(lineStream, token, delim);
         info.template MapFirstPass<T>(std::move(token), dim++);
       }
     }
@@ -156,7 +146,11 @@ bool LoadCSV::InitializeMapper(size_t& rows, size_t& cols,
   // First, count the number of rows in the file (this is the dimensionality).
   std::string line;
   while (std::getline(inFile, line))
-    ++rows;
+  {
+    Trim(line);
+    if (!line.empty())
+      ++rows;
+  }
 
   // Reset the DatasetInfo object, if needed.
   if (info.Dimensionality() == 0)
@@ -176,22 +170,21 @@ bool LoadCSV::InitializeMapper(size_t& rows, size_t& cols,
     return false;
   }
 
-  // Now, jump back to the beginning of the file.
+  // Now, jump back to the beginning of the file and extract the number of
+  // columns.
   inFile.clear();
   inFile.seekg(0, std::ios::beg);
   rows = 0;
+  cols = CategoricalMatrixSize(inFile, delim).second;
 
   while (std::getline(inFile, line))
   {
-    ++rows;
     // Remove whitespaces from either side.
     Trim(line);
-    if (rows == 1)
-    {
-      // Extract the number of columns.
-      std::pair<size_t, size_t> dimen = CategoricalMatrixSize(inFile, delim);
-      cols = dimen.second;
-    }
+    if (line.empty())
+      continue;
+
+    ++rows;
 
     // I guess this is technically a second pass, but that's ok... still the
     // same idea...
@@ -206,21 +199,7 @@ bool LoadCSV::InitializeMapper(size_t& rows, size_t& cols,
 
       while (lineStream.good())
       {
-        std::getline(lineStream, token, delim);
-        // Remove whitespace from either side.
-        Trim(token);
-
-        if (token[0] == '"' && token[token.size() - 1] != '"')
-        {
-          std::string tok = token;
-          while (token[token.size() - 1] != '"')
-          {
-            tok += delim;
-            std::getline(lineStream, token, delim);
-            tok += token;
-          }
-          token = tok;
-        }
+        GetToken(lineStream, token, delim);
         info.template MapFirstPass<T>(std::move(token), rows - 1);
       }
     }
@@ -235,7 +214,8 @@ bool LoadCSV::TransposeParse(arma::Mat<T>& inout,
 {
   // Get matrix size.  This also initializes infoSet correctly.
   size_t rows, cols;
-  InitializeTransposeMapper<T>(rows, cols, infoSet, fatal);
+  if (!InitializeTransposeMapper<T>(rows, cols, infoSet, fatal))
+    return false;
 
   // Set the matrix size.
   inout.set_size(rows, cols);
@@ -251,6 +231,22 @@ bool LoadCSV::TransposeParse(arma::Mat<T>& inout,
   {
     // Remove whitespaces from either side.
     Trim(line);
+    if (line.empty())
+      continue;
+
+    if (col >= cols)
+    {
+      std::stringstream oss;
+      oss << "LoadCSV::TransposeParse(): found more points than the "
+          << cols << " counted in the first pass.";
+      if (fatal)
+        Log::Fatal << oss.str() << std::endl;
+      else
+        Log::Warn << oss.str() << std::endl;
+
+      return false;
+    }
+
     // Reset the row we are looking at.  (Remember this is transposed.)
     row = 0;
     std::stringstream lineStream;
@@ -260,22 +256,13 @@ bool LoadCSV::TransposeParse(arma::Mat<T>& inout,
 
     while (lineStream.good())
     {
-      std::getline(lineStream, token, delim);
-      // Remove whitespaces from either side.
-      Trim(token);
-
-      if (token[0] == '"' && token[token.size() - 1] != '"')
+      GetToken(lineStream, token, delim);
+      if (row >= rows)
       {
-        // First part of the string.
-        std::string tok = token;
-        while (token[token.size() - 1] != '"')
-        {
-          tok += delim;
-          std::getline(lineStream, token, delim);
-          tok += token;
-        }
-        token = tok;
+        ++row; // Too many dimensions; reported below.
+        break;
       }
+
       inout(row, col) = infoSet.template MapString<T>(std::move(token), row);
       row++;
     }
@@ -307,7 +294,8 @@ bool LoadCSV::NonTransposeParse(arma::Mat<T>& inout,
 {
   // Get the size of the matrix.
   size_t rows, cols;
-  InitializeMapper<T>(rows, cols, infoSet, fatal);
+  if (!InitializeMapper<T>(rows, cols, infoSet, fatal))
+    return false;
 
   // Set up output matrix.
   inout.set_size(rows, cols);
@@ -323,6 +311,21 @@ bool LoadCSV::NonTransposeParse(arma::Mat<T>& inout,
   {
     // Remove whitespaces from either side.
     Trim(line);
+    if (line.empty())
+      continue;
+
+    if (row >= rows)
+    {
+      std::stringstream oss;
+      oss << "LoadCSV::NonTransposeParse(): found more dimensions than the "
+          << rows << " counted in the first pass.";
+      if (fatal)
+        Log::Fatal << oss.str() << std::endl;
+      else
+        Log::Warn << oss.str() << std::endl;
+
+      return false;
+    }
 
     std::stringstream lineStream;
     std::string token;
@@ -335,21 +338,13 @@ bool LoadCSV::NonTransposeParse(arma::Mat<T>& inout,
       if (token == "\t")
         token.clear();
 
-      std::getline(lineStream, token, delim);
-      // Remove whitespace from either side.
-      Trim(token);
-
-      if (token[0] == '"' && token[token.size() - 1] != '"')
+      GetToken(lineStream, token, delim);
+      if (col >= cols)
       {
-        std::string tok = token;
-        while (token[token.size() - 1] != '"')
-        {
-          tok += delim;
-          std::getline(lineStream, token, delim);
-          tok += token;
-        }
-        token = tok;
+        ++col; // Too many points; reported below.
+        break;
       }
+
       inout(row, col++) = infoSet.template MapString<T>(std::move(token), row);
     }
 
