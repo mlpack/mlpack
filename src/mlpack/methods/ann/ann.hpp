@@ -25,6 +25,7 @@
 #include "init_rules/init_rules.hpp"
 #include "layer/layer.hpp"
 #include "loss_functions/loss_functions.hpp"
+#include "quantization/linear_quantization.hpp"
 #include "regularizer/regularizer.hpp"
 
 #include "ffn.hpp"
