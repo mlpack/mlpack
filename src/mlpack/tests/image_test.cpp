@@ -109,6 +109,7 @@ TEST_CASE("LoadPNGImageTestNoFormat", "[ImageLoadTest]")
   REQUIRE(Load("test_image.png", matrix, Fatal) == true);
 }
 
+
 /**
  * Test when loading an image with the wrong data options
  */
