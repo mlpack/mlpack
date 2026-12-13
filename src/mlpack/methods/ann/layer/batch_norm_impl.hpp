@@ -252,9 +252,8 @@ void BatchNorm<MatType>::Forward(
   {
     // Normalize the input and scale and shift the output,
     // with one scale and one shift per unit.
-    using RowType = typename GetRowType<MatType>::type;
-    const RowType scale = gamma.t() / sqrt(runningVariance.t() + ElemType(eps));
-    const RowType shift = beta.t() - runningMean.t() % scale;
+    scale = gamma.t() / sqrt(runningVariance.t() + ElemType(eps));
+    shift = beta.t() - runningMean.t() % scale;
 
     output = input;
     CubeType outputTemp;
@@ -388,6 +387,12 @@ void BatchNorm<MatType>::serialize(
   ar(CEREAL_NVP(inputDimension));
   ar(CEREAL_NVP(inputUnits));
   ar(CEREAL_NVP(higherDimension));
+
+  if (Archive::is_loading::value)
+  {
+    scale.clear();
+    shift.clear();
+  }
 }
 
 } // namespace mlpack
