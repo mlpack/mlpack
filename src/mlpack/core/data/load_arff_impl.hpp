@@ -216,11 +216,17 @@ bool LoadARFF(const std::string& filename,
     }
   }
 
-  // We need to find out how many lines of data are in the file.
+  // We need to find out how many lines of data are in the file.  Note that
+  // blank lines and comment lines (which start with '%') do not hold any data,
+  // and so they are not counted.
   std::streampos pos = ifs.tellg();
   size_t row = 0;
   while (std::getline(ifs, line))
   {
+    Trim(line);
+    if (line.empty() || line[0] == '%')
+      continue;
+
     ++row;
   }
 
@@ -239,6 +245,13 @@ bool LoadARFF(const std::string& filename,
   while (std::getline(ifs, line))
   {
     Trim(line);
+
+    // Blank lines and comment lines (starting with '%') are not data points, so
+    // they can simply be ignored.  This matches the handling of the header
+    // section above.
+    if (line.empty() || line[0] == '%')
+      continue;
+
     // Each line of the @data section must be a CSV (except sparse data, which
     // we will handle later).  So now we can tokenize the
     // CSV and parse it.  The '?' representing a missing value is not allowed,
