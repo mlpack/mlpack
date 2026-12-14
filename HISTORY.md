@@ -7,6 +7,8 @@ _????-??-??_
  * Fix memory issue when loading images (#4290).
  * Add support for caching downloaded datasets to `Load()` (#4103).
 
+ * Fix categorical CSV loading of blank lines and malformed input (#4292).
+
  * Templetize Scalar methods to allow using float types (#4229).
 
  * Accelerated `LeakyReLU` ANN Layer (#4174).

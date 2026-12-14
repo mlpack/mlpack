@@ -2640,6 +2640,78 @@ TEST_CASE("ARFFTrailingNewlineTest", "[LoadSaveTest][tiny]")
 }
 
 /**
+ * Make sure blank lines in a categorical CSV are ignored.
+ */
+TEST_CASE("CategoricalCSVBlankLinesTest", "[LoadSaveTest][tiny]")
+{
+  fstream f;
+  f.open("test.csv", fstream::out | fstream::binary);
+  f << "\n";
+  f << "a, 1\n";
+  f << "  \n";
+  f << "b, 2\n";
+  f << "\n\n";
+  f.close();
+
+  for (const bool noTranspose : { false, true })
+  {
+    arma::mat dataset;
+    TextOptions opts = Categorical;
+    opts.NoTranspose() = noTranspose;
+
+    REQUIRE(Load("test.csv", dataset, opts) == true);
+    REQUIRE(dataset.n_rows == 2);
+    REQUIRE(dataset.n_cols == 2);
+    REQUIRE(opts.DatasetInfo().Dimensionality() == 2);
+  }
+
+  remove("test.csv");
+}
+
+/**
+ * Make sure a quoted field with no closing quote does not hang the loader.
+ */
+TEST_CASE("CategoricalCSVUnterminatedQuoteTest", "[LoadSaveTest][tiny]")
+{
+  fstream f;
+  f.open("test.csv", fstream::out | fstream::binary);
+  f << "\"a, 1\n";
+  f << "b, 2\n";
+  f.close();
+
+  arma::mat dataset;
+  TextOptions opts = NoFatal + Categorical;
+  REQUIRE(Load("test.csv", dataset, opts) == false);
+
+  remove("test.csv");
+}
+
+/**
+ * Loading a categorical CSV with a DatasetInfo of the wrong dimensionality
+ * should fail.
+ */
+TEST_CASE("CategoricalCSVWrongDatasetInfoTest", "[LoadSaveTest][tiny]")
+{
+  fstream f;
+  f.open("test.csv", fstream::out);
+  f << "a, 1, 2, x, y" << endl;
+  f << "b, 3, 4, z, w" << endl;
+  f.close();
+
+  for (const bool noTranspose : { false, true })
+  {
+    arma::mat dataset;
+    TextOptions opts = NoFatal + Categorical;
+    opts.NoTranspose() = noTranspose;
+    opts.DatasetInfo() = DatasetInfo(3);
+
+    REQUIRE(Load("test.csv", dataset, opts) == false);
+  }
+
+  remove("test.csv");
+}
+
+/**
  * Test that a CSV with the wrong number of columns fails.
  */
 TEST_CASE("MalformedCSVTest", "[LoadSaveTest][tiny]")
