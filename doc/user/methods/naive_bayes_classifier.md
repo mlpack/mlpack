@@ -105,7 +105,7 @@ If training is not done as part of the constructor call, it can be done with the
 | **name** | **type** | **description** | **default** |
 |----------|----------|-----------------|-------------|
 | `point` | [`arma::vec`](../matrices.md) | [Column-major](../matrices.md) training point (i.e. one column). | _(N/A)_ |
-| `label` | `size_t` | Training label, in range `0` to `numClasses`. | _(N/A)_ |
+| `label` | `size_t` | Training label, [between `0` and `numClasses - 1`](../core/normalizing_labels.md) (inclusive). | _(N/A)_ |
 
 ***Note***: when performing incremental training, if `data` has a different
 dimensionality than the model, or if `numClasses` is different, the model will
@@ -154,11 +154,11 @@ can be used to make class predictions for new data.
 |-----------|----------|----------|-----------------|
 | _single-point_ | `point` | [`arma::vec`](../matrices.md) | Single point for classification. |
 | _single-point_ | `prediction` | `size_t&` | `size_t` to store class prediction into. |
-| _single-point_ | `probabilitiesVec` | [`arma::vec&`](../matrices.md) | `arma::vec&` to store class probabilities into; will have length 2. |
+| _single-point_ | `probabilitiesVec` | [`arma::vec&`](../matrices.md) | `arma::vec&` to store class probabilities into; will have length `numClasses`. |
 ||||
 | _multi-point_ | `data` | [`arma::mat`](../matrices.md) | Set of [column-major](../matrices.md#representing-data-in-mlpack) points for classification. |
 | _multi-point_ | `predictions` | [`arma::Row<size_t>&`](../matrices.md) | Vector of `size_t`s to store class prediction into; will be set to length `data.n_cols`. |
-| _multi-point_ | `probabilities` | [`arma::mat&`](../matrices.md) | Matrix to store class probabilities into (number of rows will be equal to 2; number of columns will be equal to `data.n_cols`). |
+| _multi-point_ | `probabilities` | [`arma::mat&`](../matrices.md) | Matrix to store class probabilities into (number of rows will be equal to `numClasses`; number of columns will be equal to `data.n_cols`). |
 
 ### Other Functionality
 

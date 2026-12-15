@@ -145,6 +145,7 @@ run_kramdown()
   # Replace any links to source files with a link to the current version of the
   # source file on Github.
   sed -i 's/\](\/src\/\([^ ]*\)\.hpp)/](https:\/\/github.com\/mlpack\/mlpack\/blob\/master\/src\/\1.hpp)/' $input_file.tmp;
+  sed -i 's/\](\/\.jenkins\/\([^ ]*\)/](https:\/\/github.com\/mlpack\/mlpack\/blob\/master\/.jenkins\/\1)/' $input_file.tmp;
 
   # If this is binding documentation or quickstart documentation, don't set the
   # default language to C++.
@@ -237,6 +238,7 @@ create_template_header()
   <link type="text/css" rel="stylesheet" href="LINKROOTgfm-mod.css">
   <link type="text/css" rel="stylesheet" href="LINKROOTrouge-github-mod.css">
   <title>mlpack documentation</title>
+  <script type="text/javascript" src="LINKROOTwrap_lines.js"></script>
 </head>
 <body>
 EOF
@@ -398,6 +400,7 @@ fi
 rm -rf "$output_dir";
 mkdir -p "$output_dir";
 cp -v doc/css/* "$output_dir";
+cp -v doc/js/* "$output_dir";
 mkdir -p "$output_dir/img/";
 cp -v doc/img/* "$output_dir/img/";
 mkdir -p "$output_dir/tutorials/res/";
@@ -525,6 +528,9 @@ then
   echo "  ^https://github.com/mlpack/mlpack/pulls[?]q.*$" >> "$output_dir/linkcheckerrc.in";
   # Slack now doesn't allow itself to be crawled, but we know this URL works.
   echo "  ^https://mlpack.slack.com*$" >> "$output_dir/linkcheckerrc.in";
+  # NOTE: this should be removed after
+  # https://github.com/mlpack/examples/pull/250 is merged!
+  echo "  ^https://github.com/mlpack/examples/tree/master/cpp/movement_recognition*$" >> "$output_dir/linkcheckerrc.in";
 
   # Initialize our cache or take the current version of it.
   if [ ! -z ${LINK_CACHE_FILE+x} ];
