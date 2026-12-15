@@ -914,3 +914,20 @@ TEST_CASE("SilhouetteScoreTest", "[CVTest]")
   double silhouetteScore = SilhouetteScore::Overall(X, labels, metric);
   REQUIRE(silhouetteScore == Approx(0.1121684822489150).epsilon(1e-7));
 }
+
+/**
+ * Test Silhouette Score with duplicate points and with a single cluster.
+ */
+TEST_CASE("SilhouetteScoreDuplicatesTest", "[CVTest]")
+{
+  arma::mat X = { { 0, 0, 10, 11 } };
+  arma::Row<size_t> labels = { 0, 0, 1, 1 };
+  EuclideanDistance metric;
+  arma::rowvec scores = SilhouetteScore::SamplesScore(X, labels, metric);
+  REQUIRE(scores(0) == Approx(1.0));
+  REQUIRE(scores(1) == Approx(1.0));
+
+  labels.zeros();
+  REQUIRE_THROWS_AS(SilhouetteScore::Overall(X, labels, metric),
+      std::invalid_argument);
+}

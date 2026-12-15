@@ -4,6 +4,9 @@
 
 _????-??-??_
 
+ * Fix `SilhouetteScore` for duplicate points and reject single-cluster
+   input (#XXXX).
+
 
 ## mlpack 4.9.0
 

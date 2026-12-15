@@ -35,6 +35,11 @@ arma::rowvec SilhouetteScore::SamplesScore(const DataType& distances,
   arma::rowvec sampleScores(distances.n_rows);
   // Finds one index per cluster.
   arma::ucolvec clusterLabels = arma::find_unique(labels, false);
+  if (clusterLabels.n_elem < 2)
+  {
+    throw std::invalid_argument("SilhouetteScore::SamplesScore(): "
+        "at least two clusters are required");
+  }
 
   for (size_t i = 0; i < distances.n_rows; i++)
   {
@@ -52,19 +57,16 @@ arma::rowvec SilhouetteScore::SamplesScore(const DataType& distances,
       } else {
         intraClusterDistance = MeanDistanceFromCluster(
           distances.col(i), labels, clusterLabel, true);
-        if (intraClusterDistance == 0) {
-          // s(i) = 0, no more calculation needed.
-          break;
-        }
       }
     }
-    if (intraClusterDistance == 0) {
-      // i is the only element in the cluster.
+    const double maxDistance = std::max(intraClusterDistance,
+        minInterClusterDistance);
+    if (arma::accu(labels == labels(i)) == 1 || maxDistance == 0) {
+      // i is the only element in the cluster, or all distances are zero.
       sampleScores(i) = 0.0;
     } else {
-      sampleScores(i) = minInterClusterDistance - intraClusterDistance;
-      sampleScores(i) /= std::max(
-        intraClusterDistance, minInterClusterDistance);
+      sampleScores(i) = (minInterClusterDistance - intraClusterDistance) /
+          maxDistance;
     }
   }
   return sampleScores;
