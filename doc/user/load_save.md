@@ -1218,7 +1218,7 @@ number of channels are unavailable after loading!).
 
 ```c++
 arma::mat image;
-mlpack::Load("https://www.mlpack.org/static/img/numfocus-logo.png", image,
+mlpack::Load("http://datasets.mlpack.org/images/numfocus-logo.png", image,
     mlpack::PNG);
 
 // If we wanted image metadata, we would need to pass an ImageOptions.  See the
@@ -1239,7 +1239,7 @@ Load and save a single image:
 mlpack::ImageOptions opts;
 opts.Fatal() = true;
 arma::mat matrix;
-mlpack::Load("https://www.mlpack.org/static/img/numfocus-logo.png", matrix,
+mlpack::Load("http://datasets.mlpack.org/images/numfocus-logo.png", matrix,
     opts /* format autodetected */);
 
 // `matrix` should now contain one column.
