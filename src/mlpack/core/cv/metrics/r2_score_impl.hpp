@@ -45,7 +45,7 @@ double R2Score<AdjustedR2>::Evaluate(MLAlgorithm& model,
     // Returning adjusted R-squared.
     double rsq = 1 - (residualSumSquared / totalSumSquared);
     return (1.0 - ((1.0 - rsq) * (double(data.n_cols - 1.0) /
-        (data.n_cols - data.n_rows - 1))));
+        (data.n_cols - data.n_rows - 1.0))));
   }
   else
   {
