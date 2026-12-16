@@ -265,6 +265,21 @@ TEST_CASE("AdjR2ScoreTest", "[CVTest]")
 }
 
 /**
+ * Test adjusted R squared with a non-integer adjustment factor.
+ */
+TEST_CASE("AdjR2ScoreFractionalFactorTest", "[CVTest]")
+{
+  arma::mat data("0 1 2 3");
+  arma::rowvec responses("0 1 1 2");
+  LinearRegression<> lr(data, responses);
+
+  // The fitted line y = 0.1 + 0.6x gives R squared of 0.9.
+  // With four observations and one predictor, the adjustment factor is 3/2.
+  REQUIRE(R2Score<false>::Evaluate(lr, data, responses) == Approx(0.9));
+  REQUIRE(R2Score<true>::Evaluate(lr, data, responses) == Approx(0.85));
+}
+
+/**
  * Test the mean squared error with matrix responses.
  */
 TEST_CASE("MSEMatResponsesTest", "[CVTest]")
