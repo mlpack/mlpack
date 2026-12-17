@@ -53,6 +53,26 @@ TEST_CASE("IoUMetricTest", "[MetricTest]")
   REQUIRE(IoU<>::Evaluate(bbox1, bbox2) == Approx(0.7309670).epsilon(1e-6));
 }
 
+TEST_CASE("NMSFractionalCoordinatesTest", "[MetricTest]")
+{
+  // Two identical boxes should have IoU 1 even when all coordinates
+  // are between 0 and 1.
+  arma::mat boxes = {{0.25, 0.25}, {0.25, 0.25},
+                     {0.75, 0.75}, {0.75, 0.75}};
+  arma::vec scores = {0.6, 0.9};
+  arma::uvec selected;
+
+  NMS<true>::Evaluate(boxes, scores, selected, 0.5);
+  REQUIRE(selected.n_elem == 1);
+  REQUIRE(selected[0] == 1);
+
+  // Represent the same boxes using width and height.
+  boxes.rows(2, 3).fill(0.5);
+  NMS<false>::Evaluate(boxes, scores, selected, 0.5);
+  REQUIRE(selected.n_elem == 1);
+  REQUIRE(selected[0] == 1);
+}
+
 TEST_CASE("NMSMetricTest", "[MetricTest]")
 {
   arma::mat bbox, selectedBoundingBox, desiredBoundingBox;
