@@ -76,15 +76,25 @@ class Im2ColConvolution : public BaseConvolution<BorderMode>
       Im2ColConvolution::InitalizeOutput(inputPadded, filter, output, dW, dH,
           dilationW, dilationH, outMaps);
 
-    // `im2row` is held transposed.
-    MatType im2row(filter.n_rows * filter.n_cols * input.n_slices,
-        output.n_rows * output.n_cols, GetFillType<MatType>::none);
-    // Arrange im2row so that each row has patches from each input map.
-    for (size_t i = 0; i < input.n_slices; ++i)
+    // Use the input directly instead of creating a copy in the case of 1x1
+    // filter with 1 stride.
+    if (filter.n_rows == 1 && filter.n_cols == 1 && dW == 1 && dH == 1)
     {
-      Im2Row(inputPadded.slice(i), im2row, filter.n_rows, filter.n_cols,
-          filter.n_rows * filter.n_cols * i, dW, dH, dilationW, dilationH);
+      MatType in2col, fil2col, tempOutput;
+      MakeAlias(in2col, input, input.n_rows * input.n_cols, inMaps);
+      MakeAlias(fil2col, filter, inMaps, outMaps);
+      MakeAlias(tempOutput, output, output.n_rows * output.n_cols, outMaps);
+      tempOutput += in2col * fil2col;
+      return;
     }
+
+    // `im2row` is held transposed.
+    static thread_local MatType im2row;
+    im2row.set_size(filter.n_rows * filter.n_cols * input.n_slices,
+        output.n_rows * output.n_cols);
+    // Arrange im2row so that each row has patches from each input map.
+    Im2Row(inputPadded, im2row, filter.n_rows, filter.n_cols, dW, dH,
+        dilationW, dilationH);
 
     // The filters already have the correct order in memory, just reshape it.
     MatType fil2col;
@@ -134,9 +144,13 @@ class Im2ColConvolution : public BaseConvolution<BorderMode>
           dilationW, dilationH, filter.n_slices);
 
     // `im2row` is held transposed.
-    MatType im2row(filter.n_rows * filter.n_cols, output.n_rows * output.n_cols,
-        GetFillType<MatType>::none);
-    Im2Row(inputPadded, im2row, filter.n_rows, filter.n_cols, 0, dW, dH,
+    static thread_local MatType im2row;
+    im2row.set_size(filter.n_rows * filter.n_cols,
+        output.n_rows * output.n_cols);
+    CubeType inputAlias;
+    MakeAlias(inputAlias, inputPadded, inputPadded.n_rows, inputPadded.n_cols,
+        1);
+    Im2Row(inputAlias, im2row, filter.n_rows, filter.n_cols, dW, dH,
         dilationW, dilationH);
 
     // The filters already have the correct order in memory, just reshape it.
@@ -153,58 +167,50 @@ class Im2ColConvolution : public BaseConvolution<BorderMode>
  private:
   /**
    * Take an input and convert each patch into columns (held transposed).
+   * Each column holds the patches of all input maps for one output pixel.
    * This function expects that `im2row` has the expected dimensions.
    *
    * @param input Input used to perform the convolution.
    * @param im2row Patches of the input as rows.
    * @param filterRows Number of rows in a filter.
    * @param filterCols Number of columns in a filter.
-   * @param startRow The starting row for the input image.
    * @param dW Stride of filter application in the x direction.
    * @param dH Stride of filter application in the y direction.
    * @param dilationW The dilation factor in x direction.
    * @param dilationH The dilation factor in y direction.
    */
-  template<typename MatType>
-  static void Im2Row(const MatType& input,
+  template<typename CubeType, typename MatType>
+  static void Im2Row(const CubeType& input,
                      MatType& im2row,
                      const size_t filterRows,
                      const size_t filterCols,
-                     const size_t startRow = 0,
                      const size_t dW = 1,
                      const size_t dH = 1,
                      const size_t dilationW = 1,
                      const size_t dilationH = 1)
   {
-    using UVecType = typename GetURowType<MatType>::type;
+    using ElemType = typename MatType::elem_type;
 
     const size_t dFilterRows = filterRows * dilationW - (dilationW - 1);
     const size_t dFilterCols = filterCols * dilationH - (dilationH - 1);
     const size_t outputRows = (input.n_rows - dFilterRows + dW) / dW;
     const size_t outputCols = (input.n_cols - dFilterCols + dH) / dH;
-    const bool useDilation = (dilationW != 1) || (dilationH != 1);
 
-    size_t outCol = 0;
-    const size_t filterElems = filterRows * filterCols;
-    MatType colAlias;
-    for (size_t j = 0; j < outputCols; j++)
+    ElemType* out = im2row.memptr();
+    for (size_t j = 0; j < outputCols; ++j)
     {
-      size_t inCol = j * dH;
-      for (size_t i = 0; i < outputRows; i++)
+      for (size_t i = 0; i < outputRows; ++i)
       {
-        size_t inRow = i * dW;
-        // Use an alias instead of `.col()` to avoid the creation of a
-        // temporary subview object.
-        MakeAlias(colAlias, im2row, filterElems, 1, outCol * im2row.n_rows +
-            startRow);
-        if (useDilation)
-          colAlias = vectorise(input.submat(linspace<UVecType>(inRow,
-              inRow + dFilterRows - 1, filterRows),
-              linspace<UVecType>(inCol, inCol + dFilterCols - 1, filterCols)));
-        else
-          colAlias = vectorise(input.submat(inRow, inCol,
-              inRow + filterRows - 1, inCol + filterCols - 1));
-        outCol++;
+        for (size_t s = 0; s < input.n_slices; ++s)
+        {
+          for (size_t k = 0; k < filterCols; ++k)
+          {
+            const ElemType* in = input.slice_colptr(s, j * dH +
+                k * dilationH) + i * dW;
+            for (size_t r = 0; r < filterRows; ++r)
+              *out++ = in[r * dilationW];
+          }
+        }
       }
     }
   }
