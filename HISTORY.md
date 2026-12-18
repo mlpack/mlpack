@@ -1,8 +1,8 @@
 # mlpack changelog
 
-## mlpack ?.?.?
+## mlpack 4.9.0
 
-_????-??-??_
+_2026-12-18_
 
  * Improve forward pass performance for convolution and `BatchNorm` layers,
    and reduce memory allocation. (#4293).
