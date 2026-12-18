@@ -216,9 +216,7 @@ bool LoadARFF(const std::string& filename,
     }
   }
 
-  // We need to find out how many lines of data are in the file.  Note that
-  // blank lines and comment lines (which start with '%') do not hold any data,
-  // and so they are not counted.
+  // We need to find out how many lines of data are in the file.
   std::streampos pos = ifs.tellg();
   size_t row = 0;
   while (std::getline(ifs, line))
