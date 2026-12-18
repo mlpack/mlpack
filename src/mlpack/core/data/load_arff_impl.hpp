@@ -224,7 +224,7 @@ bool LoadARFF(const std::string& filename,
   while (std::getline(ifs, line))
   {
     Trim(line);
-    if (line.empty() || line[0] == '%')
+    if (line.empty() || line[0] == '%') // Skip comments and empty lines.
       continue;
 
     ++row;
