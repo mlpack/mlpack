@@ -2640,6 +2640,44 @@ TEST_CASE("ARFFTrailingNewlineTest", "[LoadSaveTest][tiny]")
 }
 
 /**
+ * An @attribute declaration with a type that mlpack does not support should be
+ * rejected.  Previously, such an attribute was silently skipped, which shifted
+ * the types of all the attributes that followed it.
+ */
+TEST_CASE("ARFFUnsupportedAttributeTypeTest", "[LoadSaveTest][tiny]")
+{
+  fstream f;
+  f.open("test.arff", fstream::out);
+  f << "@relation test" << endl;
+  f << "@attribute when date" << endl;
+  f << "@attribute a numeric" << endl;
+  f << "@data" << endl;
+  f << "2020-01-01, 1" << endl;
+  f.close();
+
+  arma::mat dataset;
+  DatasetInfo info;
+  REQUIRE_THROWS(LoadARFF("test.arff", dataset, info, true, true));
+
+  // When fatal is false, LoadARFF() should fail without throwing.
+  DatasetInfo info2;
+  REQUIRE(LoadARFF("test.arff", dataset, info2, false, true) == false);
+
+  // An empty attribute type is also not supported.
+  f.open("test.arff", fstream::out);
+  f << "@relation test" << endl;
+  f << "@attribute a \"\"" << endl;
+  f << "@data" << endl;
+  f << "1" << endl;
+  f.close();
+
+  DatasetInfo info3;
+  REQUIRE_THROWS(LoadARFF("test.arff", dataset, info3, true, true));
+
+  remove("test.arff");
+}
+
+/**
  * Test that a CSV with the wrong number of columns fails.
  */
 TEST_CASE("MalformedCSVTest", "[LoadSaveTest][tiny]")
