@@ -4,6 +4,9 @@
 
 _????-??-??_
 
+ * Fix `BestBinaryNumericSplit` skipping the last valid split point for
+   classification, where the right child would have exactly `minimumLeafSize`
+   points (#TODO).
 
 ## mlpack 4.9.0
 
