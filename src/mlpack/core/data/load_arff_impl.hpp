@@ -246,10 +246,7 @@ bool LoadARFF(const std::string& filename,
   {
     Trim(line);
 
-    // Blank lines and comment lines (starting with '%') are not data points, so
-    // they can simply be ignored.  This matches the handling of the header
-    // section above.
-    if (line.empty() || line[0] == '%')
+    if (line.empty() || line[0] == '%') // Skip comments and empty lines.
       continue;
 
     // Each line of the @data section must be a CSV (except sparse data, which
