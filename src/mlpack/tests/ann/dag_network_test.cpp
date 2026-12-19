@@ -321,6 +321,33 @@ TEST_CASE("DAGNetworkTestElementWiseAddition", "[DAGNetworkTest]")
   CheckMatrices(output, expectedOutput);
 }
 
+TEST_CASE("DAGNetworkTestElementWiseAdditionThreeParents", "[DAGNetworkTest]")
+{
+  DAGNetwork<MeanSquaredError, ConstInitialization> model =
+    DAGNetwork(MeanSquaredError(), ConstInitialization(1.0f));
+
+  size_t a = model.Add<Identity>();
+  size_t b = model.Add<Identity>();
+  size_t c = model.Add<Identity>();
+  size_t d = model.Add<Identity>();
+  size_t e = model.Add<Identity>();
+
+  model.Connect(a, b);
+  model.Connect(a, c);
+  model.Connect(a, d);
+  model.Connect(b, e);
+  model.Connect(c, e);
+  model.Connect(d, e);
+  model.SetConnection(e, ADDITION);
+
+  arma::mat input(10, 3, arma::fill::randn);
+  arma::mat expectedOutput = input * 3;
+  arma::mat output;
+
+  model.Forward(input, output);
+  CheckMatrices(output, expectedOutput);
+}
+
 TEST_CASE("DAGNetworkTestConcatAxis0", "[DAGNetworkTest]")
 {
   size_t axis = 0;

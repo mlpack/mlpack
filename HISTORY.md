@@ -4,7 +4,11 @@
 
 _????-??-??_
 
+ * Improve forward pass performance for convolution and `BatchNorm` layers,
+   and reduce memory allocation. (#4293).
+
  * Fix memory issue when loading images (#4290).
+
  * Add support for caching downloaded datasets to `Load()` (#4103).
 
  * Templetize Scalar methods to allow using float types (#4229).
