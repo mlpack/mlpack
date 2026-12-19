@@ -92,10 +92,11 @@ void NMS<UseCoordinates>::Evaluate(
     BoundingBoxesType y1 = boundingBoxes.submat(arma::uvec(1).fill(1),
         sortedIndices);
 
-    size_t selectedX2 = boundingBoxes(2, selectedIndex);
-    size_t selectedY2 = boundingBoxes(3, selectedIndex);
-    size_t selectedX1 = boundingBoxes(0, selectedIndex);
-    size_t selectedY1 = boundingBoxes(1, selectedIndex);
+    typedef typename BoundingBoxesType::elem_type BoxElemType;
+    BoxElemType selectedX2 = boundingBoxes(2, selectedIndex);
+    BoxElemType selectedY2 = boundingBoxes(3, selectedIndex);
+    BoxElemType selectedX1 = boundingBoxes(0, selectedIndex);
+    BoxElemType selectedY1 = boundingBoxes(1, selectedIndex);
 
     if (!UseCoordinates)
     {
@@ -108,7 +109,6 @@ void NMS<UseCoordinates>::Evaluate(
 
     // Calculate points of intersection between the bounding box with
     // highest confidence score and remaining bounding boxes.
-    typedef typename BoundingBoxesType::elem_type BoxElemType;
     x2 = clamp(x2, std::numeric_limits<BoxElemType>::lowest(), selectedX2);
     y2 = clamp(y2, std::numeric_limits<BoxElemType>::lowest(), selectedY2);
     x1 = clamp(x1, selectedX1, std::numeric_limits<BoxElemType>::max());
