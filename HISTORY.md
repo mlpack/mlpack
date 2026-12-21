@@ -29,7 +29,7 @@ _2026-12-18_
 
  * Update `RangeSearch` API to match `NeighborSearch` API and use the
    `TreeSearchStrategy` enum to control search behavior; old functions are
-   deprecated and will be removed in mlpack 5.0.0 (#TODO).
+   deprecated and will be removed in mlpack 5.0.0 (#4248).
 
 ## mlpack 4.8.0
 
