@@ -221,6 +221,10 @@ bool LoadARFF(const std::string& filename,
   size_t row = 0;
   while (std::getline(ifs, line))
   {
+    Trim(line);
+    if (line.empty() || line[0] == '%') // Skip comments and empty lines.
+      continue;
+
     ++row;
   }
 
@@ -239,6 +243,10 @@ bool LoadARFF(const std::string& filename,
   while (std::getline(ifs, line))
   {
     Trim(line);
+
+    if (line.empty() || line[0] == '%') // Skip comments and empty lines.
+      continue;
+
     // Each line of the @data section must be a CSV (except sparse data, which
     // we will handle later).  So now we can tokenize the
     // CSV and parse it.  The '?' representing a missing value is not allowed,

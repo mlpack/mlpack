@@ -2609,6 +2609,47 @@ TEST_CASE("ARFFEmptyCategoriesTest", "[LoadSaveTest][tiny]")
 }
 
 /**
+ * Blank lines and comment lines in the @data section do not contain data
+ * points, and so they should be ignored by the ARFF loader.
+ */
+TEST_CASE("ARFFBlankLinesAndCommentsTest", "[LoadSaveTest][tiny]")
+{
+  fstream f;
+  f.open("test.arff", fstream::out | fstream::binary);
+  f << "@relation test\n";
+  f << "@attribute a numeric\n";
+  f << "@attribute b numeric\n";
+  f << "@data\n";
+  f << "% a comment before any data\n";
+  f << "\n";
+  f << "1, 2\n";
+  f << "   \n";
+  f << "% a comment in the middle of the data\n";
+  f << "3, 4\n";
+  f << "\n";
+  f << "5, 6\n";
+  f << "% a trailing comment\n";
+  f.close();
+
+  arma::mat dataset;
+  TextOptions opts;
+
+  REQUIRE(Load("test.arff", dataset, opts) == true);
+  REQUIRE(dataset.n_rows == 2);
+  REQUIRE(dataset.n_cols == 3);
+
+  // By default, data is transposed, so each column is a point.
+  REQUIRE(dataset(0, 0) == Approx(1.0));
+  REQUIRE(dataset(1, 0) == Approx(2.0));
+  REQUIRE(dataset(0, 1) == Approx(3.0));
+  REQUIRE(dataset(1, 1) == Approx(4.0));
+  REQUIRE(dataset(0, 2) == Approx(5.0));
+  REQUIRE(dataset(1, 2) == Approx(6.0));
+
+  remove("test.arff");
+}
+
+/**
  * Ensure that ARFF files with or without a trailing newline can be loaded correctly.
  */
 TEST_CASE("ARFFTrailingNewlineTest", "[LoadSaveTest][tiny]")
