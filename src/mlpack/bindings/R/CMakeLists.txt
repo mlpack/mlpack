@@ -520,7 +520,7 @@ macro (post_r_setup)
     )
   endforeach()
 
-  # Resolve gcc warnings.
+  # Fix CRAN issues where GCC-specific pragmas are reported as warnings.
   file(READ ${CMAKE_BINARY_DIR}/src/mlpack/bindings/R/mlpack/inst/include/cereal/external/base64.hpp CEREAL_BASE64)
   string(REGEX REPLACE
       "\n#ifdef __GNUC__\n#pragma GCC diagnostic push\n#pragma GCC diagnostic ignored \"-Wconversion\"\n#endif\n"
@@ -529,6 +529,17 @@ macro (post_r_setup)
       "#ifdef __GNUC__\n#pragma GCC diagnostic pop\n#endif"
       "" CEREAL_BASE64 "${CEREAL_BASE64}")
   file(WRITE ${CMAKE_BINARY_DIR}/src/mlpack/bindings/R/mlpack/inst/include/cereal/external/base64.hpp "${CEREAL_BASE64}")
+
+  file(READ ${CMAKE_BINARY_DIR}/src/mlpack/bindings/R/mlpack/inst/include/mlpack/core/audio/bundled/dr_wav.h DR_WAV_H)
+  # Run twice to catch pragmas on adjacent lines.
+  string(REGEX REPLACE "\n[ \t]*#pragma [^\n]*\n" "\n" DR_WAV_H "${DR_WAV_H}")
+  string(REGEX REPLACE "\n[ \t]*#pragma [^\n]*\n" "\n" DR_WAV_H "${DR_WAV_H}")
+  file(WRITE ${CMAKE_BINARY_DIR}/src/mlpack/bindings/R/mlpack/inst/include/mlpack/core/audio/bundled/dr_wav.h "${DR_WAV_H}")
+
+  file(READ ${CMAKE_BINARY_DIR}/src/mlpack/bindings/R/mlpack/inst/include/mlpack/core/audio/bundled/dr_mp3.h DR_MP3_H)
+  string(REGEX REPLACE "\n[ \t]*#pragma [^\n]*\n" "\n" DR_MP3_H "${DR_MP3_H}")
+  string(REGEX REPLACE "\n[ \t]*#pragma [^\n]*\n" "\n" DR_MP3_H "${DR_MP3_H}")
+  file(WRITE ${CMAKE_BINARY_DIR}/src/mlpack/bindings/R/mlpack/inst/include/mlpack/core/audio/bundled/dr_mp3.h "${DR_MP3_H}")
 
   # NOTE: for CRAN, `sprintf` cannot be used; but it is used in
   # `stb_image_write.h`, so we replace it with `snprintf` below.
