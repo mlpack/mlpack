@@ -40,7 +40,7 @@ for (size_t c = 0; c < centroids.n_cols; ++c)
  * [Constructors](#constructors): create `KMeans` objects.
  * [`Cluster()`](#clustering): perform clustering.
  * [Other functionality](#other-functionality) for loading, saving, inspecting,
-   and estimating the readius to use.
+   and estimating the radius to use.
  * [Examples](#simple-examples) of simple usage and links to detailed example
    projects.
  * [Template parameters](#advanced-functionality-template-parameters) for custom
