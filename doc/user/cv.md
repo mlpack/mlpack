@@ -265,7 +265,7 @@ the dataset to use as a validation set.
         in the dataset.
 
  - `KFoldCV(k, xs, datasetInfo, ys, numClasses, weights)`: this is for
-        weighted cateogrical/numeric classification applications; `xs` is the
+        weighted categorical/numeric classification applications; `xs` is the
         dataset, `datasetInfo` is a `DatasetInfo` object that holds the
         types of each dimension in the dataset, `ys` are the class labels for
         each data point, `numClasses` is the number of classes in each dataset,

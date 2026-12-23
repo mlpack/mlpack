@@ -108,7 +108,7 @@ std::cout << "On average, each point has "
    inspecting.
  * [Examples](#simple-examples) of simple usage.
  * [Template parameters](#advanced-functionality-template-parameters) for
-   configuring behavior, including distance metrices, tree types, and different
+   configuring behavior, including distance metrics, tree types, and different
    element types.
  * [Advanced examples](#advanced-examples) that make use of custom template
    parameters.
