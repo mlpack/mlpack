@@ -52,7 +52,7 @@ class MeanImputation
       {
         if (columnMajor)
         {
-          #pragma omp parallel for schedule(static)
+          #pragma omp parallel for schedule(static) reduction(+:sum, elems)
           for (size_t i = 0; i < input.n_cols; ++i)
           {
             if (!std::isnan(input(dimension, i)))
@@ -64,7 +64,7 @@ class MeanImputation
         }
         else
         {
-          #pragma omp parallel for schedule(static)
+          #pragma omp parallel for schedule(static) reduction(+:sum, elems)
           for (size_t i = 0; i < input.n_rows; ++i)
           {
             if (!std::isnan(input(i, dimension)))
@@ -79,7 +79,7 @@ class MeanImputation
       {
         if (columnMajor)
         {
-          #pragma omp parallel for schedule(static)
+          #pragma omp parallel for schedule(static) reduction(+:sum, elems)
           for (size_t i = 0; i < input.n_cols; ++i)
           {
             if (input(dimension, i) != missingValue)
@@ -91,7 +91,7 @@ class MeanImputation
         }
         else
         {
-          #pragma omp parallel for schedule(static)
+          #pragma omp parallel for schedule(static) reduction(+:sum, elems)
           for (size_t i = 0; i < input.n_rows; ++i)
           {
             if (input(i, dimension) != missingValue)

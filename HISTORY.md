@@ -4,6 +4,9 @@
 
 _????-??-??_
 
+ * Fix data race in `MeanImputation` with OpenMP and Armadillo older than 14.6
+   (#XXXX).
+
 
 ## mlpack 4.9.0
 
