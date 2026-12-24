@@ -4,6 +4,9 @@
 
 _????-??-??_
 
+ * Loading a `.gz` file no longer changes the global RNG state or leaves a
+   temporary file behind (#XXXX).
+
 
 ## mlpack 4.9.0
 

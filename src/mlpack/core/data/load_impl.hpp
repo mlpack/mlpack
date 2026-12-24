@@ -62,6 +62,18 @@ bool Load(const std::string& src,
   const bool isSerializable = HasSerialize<ObjectType>::value;
   const bool isSparseMatrixType = IsSparseMat<ObjectType>::value;
 
+  // Removes the temporary file of a decompressed .gz file when Load() returns.
+  struct TempFileRemover
+  {
+    std::string path;
+    ~TempFileRemover()
+    {
+      std::error_code ec;
+      if (!path.empty())
+        std::filesystem::remove(path, ec);
+    }
+  } tempFile;
+
   std::fstream stream;
   std::string filename;
   bool success = false;
@@ -88,7 +100,10 @@ bool Load(const std::string& src,
   }
 
   // If the file has a .gz extension, decompress it to a temporary file first.
+  const std::string compressedName = filename;
   DecompressGzipIfNeeded(filename);
+  if (filename != compressedName)
+    tempFile.path = filename;
 
   success = OpenFile(filename, opts, true, stream);
   if (!success)

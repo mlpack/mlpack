@@ -513,11 +513,15 @@ bool OpenFile(const std::string& filename,
 
 inline std::filesystem::path TempName()
 {
+  // Use a separate generator, so that a temporary file does not change the
+  // results of mlpack's global RNG.
+  std::random_device rd;
+  std::uniform_int_distribution<int> digit(0, 9);
   std::stringstream nameStream;
   static constexpr auto num_bits = 128;
   for (size_t i = 0; i < (num_bits / std::numeric_limits<uint8_t>::digits); ++i)
   {
-    nameStream << RandInt(0, 9);
+    nameStream << digit(rd);
   }
   return std::filesystem::temp_directory_path() / nameStream.str();
 }

@@ -5121,6 +5121,26 @@ TEST_CASE("LoadLocalGzipCSVTest", "[LoadSaveTest][tiny]")
 }
 
 /**
+ * Test that loading a .csv.gz file does not change the global RNG state.
+ */
+TEST_CASE("LoadLocalGzipCSVRandomSeedTest", "[LoadSaveTest][tiny]")
+{
+  std::string gzPath = "test_load_local_seed.csv.gz";
+  remove(gzPath.c_str());
+  CreateGzipCSV(gzPath, "1,2,3\n4,5,6\n");
+
+  RandomSeed(42);
+  const int expected = RandInt(0, 1000000);
+
+  RandomSeed(42);
+  arma::mat data;
+  REQUIRE(Load(gzPath, data) == true);
+  REQUIRE(RandInt(0, 1000000) == expected);
+
+  remove(gzPath.c_str());
+}
+
+/**
  * Test that IsGzipFile() returns false for a plain (non-gzip) file.
  */
 TEST_CASE("IsGzipFilePlainFileTest", "[LoadSaveTest][tiny]")
