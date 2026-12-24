@@ -2678,6 +2678,36 @@ TEST_CASE("ARFFUnsupportedAttributeTypeTest", "[LoadSaveTest][tiny]")
 }
 
 /**
+ * Inline comments must not consume a percent-prefixed nominal value.
+ */
+TEST_CASE("ARFFCommentAfterNominalTypeTest", "[LoadSaveTest][tiny]")
+{
+  fstream f;
+  f.open("nominal_comment.arff", fstream::out);
+  f << "@relation nominal" << endl;
+  f << "@attribute first numeric % units" << endl;
+  f << "@attribute level {low, %high} % nominal label" << endl;
+  f << "@attribute last real" << endl;
+  f << "@data" << endl;
+  f << "1,%high,2" << endl;
+  f << "3,low,4" << endl;
+  f.close();
+
+  arma::mat dataset;
+  DatasetInfo info;
+  const bool loaded = LoadARFF("nominal_comment.arff", dataset, info,
+      false, true);
+  remove("nominal_comment.arff");
+  REQUIRE(loaded);
+  REQUIRE(dataset.n_rows == 3);
+  REQUIRE(dataset.n_cols == 2);
+  REQUIRE(dataset(0, 0) == 1.0);
+  REQUIRE(dataset(2, 1) == 4.0);
+  REQUIRE(info.UnmapString(size_t(dataset(1, 0)), 1, 0) == "%high");
+  REQUIRE(info.UnmapString(size_t(dataset(1, 1)), 1, 0) == "low");
+}
+
+/**
  * Test that a CSV with the wrong number of columns fails.
  */
 TEST_CASE("MalformedCSVTest", "[LoadSaveTest][tiny]")
