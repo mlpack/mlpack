@@ -88,10 +88,11 @@ class FFN
    * @param args The layer parameter.
    */
   template <typename LayerType, typename... Args>
-  void Add(Args&&... args)
+  size_t Add(Args&&... args)
   {
     network.template Add<LayerType>(std::forward<Args>(args)...);
     inputDimensionsAreSet = false;
+    return network.Network().size() - 1;
   }
 
   /**
@@ -102,10 +103,11 @@ class FFN
    */
   template<template<typename...> typename LayerType,
            typename... Args>
-  void Add(Args&&... args)
+  size_t Add(Args&&... args)
   {
     network.template Add<LayerType<MatType>>(std::forward<Args>(args)...);
     inputDimensionsAreSet = false;
+    return network.Network().size() - 1;
   }
 
   /**
@@ -130,14 +132,24 @@ class FFN
    * @param layer The layer to be added to the model.
    */
   template<typename LayerType>
-  void Add(LayerType&& layer,
-           // This SFINAE can be removed in mlpack 5.0.0.
-           typename std::enable_if<!std::is_pointer_v<
-                std::remove_reference_t<LayerType>>>::type* = 0)
+  size_t Add(LayerType&& layer,
+             // This SFINAE can be removed in mlpack 5.0.0.
+             typename std::enable_if<!std::is_pointer_v<
+                  std::remove_reference_t<LayerType>>>::type* = 0)
   {
     network.Add(std::forward<LayerType>(layer));
     inputDimensionsAreSet = false;
+    return network.Network().size() - 1;
   }
+
+  // Assign a unique, non-empty name to an existing layer.
+  void SetName(const size_t layerId, const std::string& name);
+
+  // Get the id of the layer with the given name.
+  size_t LayerId(const std::string& name) const;
+
+  // Get the name of the given layer, or an empty string if it has none.
+  std::string LayerName(const size_t layerId) const;
 
   // Get the layers of the network.
   const std::vector<Layer<MatType>*>& Network() const
@@ -356,7 +368,7 @@ class FFN
 
   //! Serialize the model.
   template<typename Archive>
-  void serialize(Archive& ar, const uint32_t /* version */);
+  void serialize(Archive& ar, const uint32_t version);
 
   //
   // Only ensmallen utility functions for training are found below here.
@@ -549,6 +561,9 @@ class FFN
   //! All of the network is stored inside this multilayer.
   MultiLayer<MatType> network;
 
+  //! Map from layer names to indices in `network`.
+  std::unordered_map<std::string, size_t> layerNames;
+
   /**
    * Matrix of (trainable) parameters.  Each weight here corresponds to a layer,
    * and each layer's `parameters` member is an alias pointing to parameters in
@@ -594,6 +609,11 @@ class FFN
 }; // class FFN
 
 } // namespace mlpack
+
+// Version 1 adds layer names.
+CEREAL_TEMPLATE_CLASS_VERSION((typename OutputLayerType,
+    typename InitializationRuleType, typename MatType),
+    (mlpack::FFN<OutputLayerType, InitializationRuleType, MatType>), (1));
 
 // Include implementation.
 #include "ffn_impl.hpp"

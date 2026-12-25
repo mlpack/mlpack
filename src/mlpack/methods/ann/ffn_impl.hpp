@@ -44,6 +44,7 @@ FFN<
     outputLayer(network.outputLayer),
     initializeRule(network.initializeRule),
     network(network.network),
+    layerNames(network.layerNames),
     parameters(network.parameters),
     inputDimensions(network.inputDimensions),
     predictors(network.predictors),
@@ -66,6 +67,7 @@ FFN<
     outputLayer(std::move(network.outputLayer)),
     initializeRule(std::move(network.initializeRule)),
     network(std::move(network.network)),
+    layerNames(std::move(network.layerNames)),
     parameters(std::move(network.parameters)),
     inputDimensions(std::move(network.inputDimensions)),
     predictors(std::move(network.predictors)),
@@ -92,6 +94,7 @@ FFN<OutputLayerType, InitializationRuleType, MatType>& FFN<
     outputLayer = other.outputLayer;
     initializeRule = other.initializeRule;
     network = other.network;
+    layerNames = other.layerNames;
     parameters = other.parameters;
     inputDimensions = other.inputDimensions;
     predictors = other.predictors;
@@ -123,6 +126,7 @@ FFN<OutputLayerType, InitializationRuleType, MatType>& FFN<
     outputLayer = std::move(other.outputLayer);
     initializeRule = std::move(other.initializeRule);
     network = std::move(other.network);
+    layerNames = std::move(other.layerNames);
     parameters = std::move(other.parameters);
     inputDimensions = std::move(other.inputDimensions);
     predictors = std::move(other.predictors);
@@ -135,6 +139,107 @@ FFN<OutputLayerType, InitializationRuleType, MatType>& FFN<
   }
 
   return *this;
+}
+
+template<typename OutputLayerType,
+         typename InitializationRuleType,
+         typename MatType>
+void FFN<
+    OutputLayerType,
+    InitializationRuleType,
+    MatType
+>::SetName(const size_t layerId, const std::string& name)
+{
+  if (layerId >= network.Network().size())
+  {
+    std::ostringstream errMessage;
+    errMessage << "FFN::SetName(): layer " << layerId
+        << " does not exist in the network.";
+    throw std::logic_error(errMessage.str());
+  }
+
+  if (name.empty())
+    throw std::logic_error("FFN::SetName(): layer name cannot be empty.");
+
+  auto it = layerNames.find(name);
+  if (it != layerNames.end())
+  {
+    if (it->second == layerId)
+      return;
+
+    std::ostringstream errMessage;
+    errMessage << "FFN::SetName(): name '" << name
+        << "' is already used by layer " << it->second << ".";
+    throw std::logic_error(errMessage.str());
+  }
+
+  // A layer holds at most one name.
+  for (auto i = layerNames.begin(); i != layerNames.end(); ++i)
+  {
+    if (i->second == layerId)
+    {
+      layerNames.erase(i);
+      break;
+    }
+  }
+
+  layerNames[name] = layerId;
+}
+
+template<typename OutputLayerType,
+         typename InitializationRuleType,
+         typename MatType>
+size_t FFN<
+    OutputLayerType,
+    InitializationRuleType,
+    MatType
+>::LayerId(const std::string& name) const
+{
+  auto it = layerNames.find(name);
+  if (it == layerNames.end())
+  {
+    std::ostringstream errMessage;
+    errMessage << "FFN::LayerId(): no layer named '" << name
+        << "' exists in the network.";
+    throw std::logic_error(errMessage.str());
+  }
+
+  // Layers may have been removed through the non-const Network().
+  if (it->second >= network.Network().size())
+  {
+    std::ostringstream errMessage;
+    errMessage << "FFN::LayerId(): layer '" << name << "' (id "
+        << it->second << ") no longer exists in the network.";
+    throw std::logic_error(errMessage.str());
+  }
+
+  return it->second;
+}
+
+template<typename OutputLayerType,
+         typename InitializationRuleType,
+         typename MatType>
+std::string FFN<
+    OutputLayerType,
+    InitializationRuleType,
+    MatType
+>::LayerName(const size_t layerId) const
+{
+  if (layerId >= network.Network().size())
+  {
+    std::ostringstream errMessage;
+    errMessage << "FFN::LayerName(): layer " << layerId
+        << " does not exist in the network.";
+    throw std::logic_error(errMessage.str());
+  }
+
+  for (auto it = layerNames.begin(); it != layerNames.end(); ++it)
+  {
+    if (it->second == layerId)
+      return it->first;
+  }
+
+  return "";
 }
 
 template<typename OutputLayerType,
@@ -375,7 +480,7 @@ void FFN<
     OutputLayerType,
     InitializationRuleType,
     MatType
->::serialize(Archive& ar, const uint32_t /* version */)
+>::serialize(Archive& ar, const uint32_t version)
 {
   // Note: if you define MLPACK_ANN_IGNORE_SERIALIZATION_WARNING, you had
   // better ensure that every layer you are serializing has had
@@ -415,6 +520,12 @@ void FFN<
 
     // Serialize the network itself.
     ar(CEREAL_NVP(network));
+
+    if (version >= 1)
+      ar(CEREAL_NVP(layerNames));
+    else if (cereal::is_loading<Archive>())
+      layerNames.clear();
+
     ar(CEREAL_NVP(parameters));
 
     // Serialize the expected input size.

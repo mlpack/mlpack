@@ -174,6 +174,31 @@ class DAGNetwork
    */
   void Connect(size_t parentNodeId, size_t childNodeId);
 
+  // Assign a unique, non-empty name to an existing layer.
+  void SetName(const size_t layerId, const std::string& name);
+
+  // Get the id of the layer with the given name.
+  size_t LayerId(const std::string& name) const;
+
+  // Get the name of the given layer, or an empty string if it has none.
+  std::string LayerName(const size_t layerId) const;
+
+  void SetConnection(const std::string& layerName,
+                     const ConnectionTypes connection)
+  {
+    SetConnection(LayerId(layerName), connection);
+  }
+
+  void SetAxis(const std::string& layerName, const size_t concatAxis)
+  {
+    SetAxis(LayerId(layerName), concatAxis);
+  }
+
+  void Connect(const std::string& parentName, const std::string& childName)
+  {
+    Connect(LayerId(parentName), LayerId(childName));
+  }
+
   // Get the layers of the network, in the order the user specified.
   const std::vector<Layer<MatType>*>& Network() const
   {
@@ -334,7 +359,7 @@ class DAGNetwork
 
   // Serialize the model.
   template<typename Archive>
-  void serialize(Archive& ar, const uint32_t /* version */);
+  void serialize(Archive& ar, const uint32_t version);
 
   //
   // Only ensmallen utility functions for training are found below here.
@@ -637,6 +662,9 @@ class DAGNetwork
   // If this exists for a layer with <= 1 parent, it gets ignored.
   std::unordered_map<size_t, ConnectionTypes> layerConnections;
 
+  // Map from layer names to indices in `network`.
+  std::unordered_map<std::string, size_t> layerNames;
+
   // Map layer index in network to layer index in sortedNetwork
   // Uses network indices as keys.
   std::unordered_map<size_t, size_t> sortedIndices;
@@ -724,6 +752,12 @@ class DAGNetwork
 };
 
 } // namespace mlpack
+
+// Version 1 adds layer names.
+CEREAL_TEMPLATE_CLASS_VERSION((typename OutputLayerType,
+    typename InitializationRuleType, typename MatType),
+    (mlpack::DAGNetwork<OutputLayerType, InitializationRuleType, MatType>),
+    (1));
 
 #include "dag_network_impl.hpp"
 

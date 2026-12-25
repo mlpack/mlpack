@@ -4,6 +4,10 @@
 
 _????-??-??_
 
+ * Add string identifiers for layers in `FFN`, `RNN` and `DAGNetwork` via
+   `SetName()`, `LayerId()` and `LayerName()`; `DAGNetwork` also accepts layer
+   names in `Connect()`, `SetAxis()` and `SetConnection()`, and `FFN::Add()`
+   and `RNN::Add()` now return the id of the added layer (#3966).
 
 ## mlpack 4.9.0
 

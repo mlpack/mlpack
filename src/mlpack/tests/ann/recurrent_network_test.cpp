@@ -1238,3 +1238,34 @@ TEST_CASE("RNNRaggedEvaluateTest", "[RecurrentNetworkTest]")
     totalSlices += lengths[i];
   REQUIRE(loss == Approx(totalSlices));
 }
+
+TEST_CASE("RNNLayerNamesTest", "[RecurrentNetworkTest]")
+{
+  RNN<> model(5);
+  size_t a = model.Add<LSTM>(3);
+  size_t b = model.Add<Linear>(2);
+  size_t c = model.Add<LogSoftMax>();
+  REQUIRE(a == 0);
+  REQUIRE(b == 1);
+  REQUIRE(c == 2);
+
+  model.SetName(a, "lstm");
+  model.SetName(b, "fc");
+  REQUIRE(model.LayerId("lstm") == a);
+  REQUIRE(model.LayerId("fc") == b);
+  REQUIRE(model.LayerName(c) == "");
+  REQUIRE_THROWS_AS(model.SetName(c, "lstm"), std::logic_error);
+  REQUIRE_THROWS_AS(model.LayerId("unknown"), std::logic_error);
+
+  RNN<> copied(model);
+  REQUIRE(copied.LayerId("lstm") == a);
+
+  RNN<> xmlModel(1), jsonModel(3), binaryModel(5);
+  SerializeObjectAll(model, xmlModel, jsonModel, binaryModel);
+
+  for (RNN<>* m : { &xmlModel, &jsonModel, &binaryModel })
+  {
+    REQUIRE(m->LayerId("lstm") == a);
+    REQUIRE(m->LayerId("fc") == b);
+  }
+}

@@ -1043,3 +1043,133 @@ TEST_CASE("RBFNetworkTest", "[FeedForwardNetworkTest][long]")
       10);
   REQUIRE(error <= 0.12);
 }
+
+TEST_CASE("FFNLayerNamesTest", "[FeedForwardNetworkTest]")
+{
+  FFN<> model;
+  size_t a = model.Add<Linear>(4);
+  size_t b = model.Add(Sigmoid<>());
+  size_t c = model.Add<Linear<>>(2);
+  REQUIRE(a == 0);
+  REQUIRE(b == 1);
+  REQUIRE(c == 2);
+
+  model.SetName(a, "fc1");
+  model.SetName(c, "fc2");
+  REQUIRE(model.LayerId("fc1") == a);
+  REQUIRE(model.LayerId("fc2") == c);
+  REQUIRE(model.LayerName(a) == "fc1");
+  REQUIRE(model.LayerName(b) == "");
+
+  model.SetName(a, "input");
+  REQUIRE(model.LayerId("input") == a);
+  REQUIRE_THROWS_AS(model.LayerId("fc1"), std::logic_error);
+}
+
+TEST_CASE("FFNLayerNameErrorsTest", "[FeedForwardNetworkTest]")
+{
+  FFN<> model;
+  size_t a = model.Add<Linear>(4);
+  size_t b = model.Add<Linear>(2);
+  model.SetName(a, "fc1");
+
+  REQUIRE_THROWS_AS(model.SetName(b, "fc1"), std::logic_error);
+  REQUIRE_THROWS_AS(model.SetName(5, "fc5"), std::logic_error);
+  REQUIRE_THROWS_AS(model.SetName(b, ""), std::logic_error);
+  REQUIRE_THROWS_AS(model.LayerId("unknown"), std::logic_error);
+  REQUIRE_THROWS_AS(model.LayerName(5), std::logic_error);
+  REQUIRE_NOTHROW(model.SetName(a, "fc1"));
+
+  model.SetName(b, "fc2");
+  model.Network().pop_back();
+  REQUIRE_THROWS_AS(model.LayerId("fc2"), std::logic_error);
+  REQUIRE(model.LayerId("fc1") == a);
+}
+
+TEST_CASE("FFNLayerNamesCopyMoveTest", "[FeedForwardNetworkTest]")
+{
+  FFN<> model;
+  model.SetName(model.Add<Linear>(4), "fc1");
+  model.SetName(model.Add<Linear>(2), "fc2");
+
+  FFN<> copied(model);
+  REQUIRE(copied.LayerId("fc1") == 0);
+  REQUIRE(copied.LayerId("fc2") == 1);
+
+  copied.SetName(0, "changed");
+  REQUIRE(model.LayerId("fc1") == 0);
+
+  FFN<> assigned;
+  assigned = model;
+  REQUIRE(assigned.LayerId("fc2") == 1);
+
+  FFN<> moved(std::move(copied));
+  REQUIRE(moved.LayerId("changed") == 0);
+
+  FFN<> moveAssigned;
+  moveAssigned = std::move(assigned);
+  REQUIRE(moveAssigned.LayerId("fc1") == 0);
+  REQUIRE(moveAssigned.LayerId("fc2") == 1);
+}
+
+TEST_CASE("FFNLayerNamesSerializationTest", "[FeedForwardNetworkTest]")
+{
+  FFN<> model;
+  model.SetName(model.Add<Linear>(4), "fc1");
+  model.SetName(model.Add<Sigmoid>(), "act");
+  model.SetName(model.Add<Linear>(2), "fc2");
+
+  arma::mat input = arma::randu<arma::mat>(6, 5);
+  arma::mat output;
+  model.Predict(input, output);
+
+  FFN<> xmlModel, jsonModel, binaryModel;
+  xmlModel.SetName(xmlModel.Add<Linear>(10), "removed");
+
+  SerializeObjectAll(model, xmlModel, jsonModel, binaryModel);
+
+  REQUIRE_THROWS_AS(xmlModel.LayerId("removed"), std::logic_error);
+  for (FFN<>* m : { &xmlModel, &jsonModel, &binaryModel })
+  {
+    REQUIRE(m->LayerId("fc1") == 0);
+    REQUIRE(m->LayerId("act") == 1);
+    REQUIRE(m->LayerId("fc2") == 2);
+  }
+
+  arma::mat xmlOutput, jsonOutput, binaryOutput;
+  xmlModel.Predict(input, xmlOutput);
+  jsonModel.Predict(input, jsonOutput);
+  binaryModel.Predict(input, binaryOutput);
+  CheckMatrices(output, xmlOutput, jsonOutput, binaryOutput);
+}
+
+TEST_CASE("FFNLayerNamesOldVersionTest", "[FeedForwardNetworkTest]")
+{
+  FFN<> model;
+  model.SetName(model.Add<Linear>(4), "fc1");
+  model.SetName(model.Add<Linear>(2), "fc2");
+
+  arma::mat input = arma::randu<arma::mat>(6, 5);
+  arma::mat output, newOutput;
+  model.Predict(input, output);
+
+  FFN<> newModel;
+  newModel.SetName(newModel.Add<Linear>(3), "stale");
+
+  // Use the version 0 layout, which has no layer names.
+  std::stringstream stream;
+  {
+    cereal::BinaryOutputArchive ar(stream);
+    model.serialize(ar, 0);
+  }
+  {
+    cereal::BinaryInputArchive ar(stream);
+    newModel.serialize(ar, 0);
+  }
+
+  REQUIRE_THROWS_AS(newModel.LayerId("stale"), std::logic_error);
+  REQUIRE_THROWS_AS(newModel.LayerId("fc1"), std::logic_error);
+
+  newModel.Predict(input, newOutput);
+  CheckMatrices(output, newOutput);
+}

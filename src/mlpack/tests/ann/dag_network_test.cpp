@@ -965,3 +965,244 @@ TEST_CASE("DAGNetworkSerializationTest", "[DAGNetworkTest]")
   CheckMatrices(predictions, xmlPredictions, jsonPredictions,
       binaryPredictions);
 }
+
+TEST_CASE("DAGNetworkLayerNamesTest", "[DAGNetworkTest]")
+{
+  DAGNetwork<> model;
+  size_t a = model.Add<Linear>(4);
+  size_t b = model.Add<Linear>(2);
+  size_t c = model.Add<Sigmoid>();
+  model.SetName(a, "fc1");
+  model.SetName(b, "fc2");
+
+  REQUIRE(model.LayerId("fc1") == a);
+  REQUIRE(model.LayerId("fc2") == b);
+  REQUIRE(model.LayerName(a) == "fc1");
+  REQUIRE(model.LayerName(b) == "fc2");
+  REQUIRE(model.LayerName(c) == "");
+}
+
+TEST_CASE("DAGNetworkLayerNameErrorsTest", "[DAGNetworkTest]")
+{
+  DAGNetwork<> model;
+  size_t a = model.Add<Linear>(4);
+  size_t b = model.Add<Linear>(2);
+  model.SetName(a, "fc1");
+
+  REQUIRE_THROWS_AS(model.SetName(b, "fc1"), std::logic_error);
+  REQUIRE_THROWS_AS(model.SetName(5, "fc5"), std::logic_error);
+  REQUIRE_THROWS_AS(model.SetName(b, ""), std::logic_error);
+  REQUIRE_THROWS_AS(model.LayerId("unknown"), std::logic_error);
+  REQUIRE_THROWS_AS(model.LayerName(5), std::logic_error);
+  REQUIRE_THROWS_AS(model.Connect("fc1", "unknown"), std::logic_error);
+  REQUIRE_THROWS_AS(model.Connect("unknown", "fc1"), std::logic_error);
+  REQUIRE_THROWS_AS(model.SetAxis("unknown", 0), std::logic_error);
+  REQUIRE_THROWS_AS(model.SetConnection("unknown", ADDITION),
+      std::logic_error);
+  REQUIRE_THROWS_AS(model.Connect("fc1", "fc1"), std::logic_error);
+
+  REQUIRE_NOTHROW(model.SetName(a, "fc1"));
+  REQUIRE(model.LayerId("fc1") == a);
+}
+
+TEST_CASE("DAGNetworkLayerRenameTest", "[DAGNetworkTest]")
+{
+  DAGNetwork<> model;
+  size_t a = model.Add<Linear>(4);
+  size_t b = model.Add<Linear>(2);
+  model.SetName(a, "first");
+  model.SetName(a, "renamed");
+
+  REQUIRE(model.LayerId("renamed") == a);
+  REQUIRE(model.LayerName(a) == "renamed");
+  REQUIRE_THROWS_AS(model.LayerId("first"), std::logic_error);
+
+  model.SetName(b, "first");
+  REQUIRE(model.LayerId("first") == b);
+}
+
+TEST_CASE("DAGNetworkConnectByNameTest", "[DAGNetworkTest]")
+{
+  arma::mat input = arma::randu<arma::mat>(6, 10);
+  arma::mat output1, output2;
+
+  DAGNetwork<MeanSquaredError, ConstInitialization> model1(
+      MeanSquaredError(), ConstInitialization(0.5));
+  model1.InputDimensions() = { 6 };
+  size_t a = model1.Add<Linear>(4);
+  size_t b = model1.Add<Sigmoid>();
+  size_t c = model1.Add<Linear>(2);
+  model1.Connect(a, b);
+  model1.Connect(b, c);
+
+  DAGNetwork<MeanSquaredError, ConstInitialization> model2(
+      MeanSquaredError(), ConstInitialization(0.5));
+  model2.InputDimensions() = { 6 };
+  model2.SetName(model2.Add<Linear>(4), "fc1");
+  model2.SetName(model2.Add<Sigmoid>(), "act");
+  model2.SetName(model2.Add<Linear>(2), "fc2");
+  model2.Connect("fc1", "act");
+  model2.Connect("act", "fc2");
+
+  model1.Predict(input, output1);
+  model2.Predict(input, output2);
+  CheckMatrices(output1, output2);
+}
+
+TEST_CASE("DAGNetworkSetAxisByNameTest", "[DAGNetworkTest]")
+{
+  arma::mat input = arma::regspace<arma::mat>(0, 15);
+  arma::mat output1, output2;
+
+  DAGNetwork<MeanSquaredError, ConstInitialization> model1(
+      MeanSquaredError(), ConstInitialization(1.0));
+  model1.InputDimensions() = { 4, 4 };
+  size_t a = model1.Add<Identity>();
+  size_t b = model1.Add<Identity>();
+  size_t c = model1.Add<Identity>();
+  model1.Connect(a, b);
+  model1.Connect(b, c);
+  model1.Connect(a, c);
+  model1.SetAxis(c, 0);
+
+  DAGNetwork<MeanSquaredError, ConstInitialization> model2(
+      MeanSquaredError(), ConstInitialization(1.0));
+  model2.InputDimensions() = { 4, 4 };
+  model2.SetName(model2.Add<Identity>(), "in");
+  model2.SetName(model2.Add<Identity>(), "mid");
+  model2.SetName(model2.Add<Identity>(), "cat");
+  model2.Connect("in", "mid");
+  model2.Connect("mid", "cat");
+  model2.Connect("in", "cat");
+  model2.SetAxis("cat", 0);
+
+  model1.Predict(input, output1);
+  model2.Predict(input, output2);
+  REQUIRE(output2.n_rows == 32);
+  CheckMatrices(output1, output2);
+}
+
+TEST_CASE("DAGNetworkSetConnectionByNameTest", "[DAGNetworkTest]")
+{
+  DAGNetwork<MeanSquaredError, ConstInitialization> model(
+      MeanSquaredError(), ConstInitialization(1.0));
+  model.SetName(model.Add<Identity>(), "in");
+  model.SetName(model.Add<Identity>(), "left");
+  model.SetName(model.Add<Identity>(), "right");
+  model.SetName(model.Add<Identity>(), "sum");
+  model.Connect("in", "left");
+  model.Connect("in", "right");
+  model.Connect("left", "sum");
+  model.Connect("right", "sum");
+  model.SetConnection("sum", ADDITION);
+
+  arma::mat input = arma::ones(10);
+  arma::mat expectedOutput = input * 2;
+  arma::mat output;
+
+  model.Forward(input, output);
+  CheckMatrices(output, expectedOutput);
+}
+
+TEST_CASE("DAGNetworkLayerNamesCopyMoveTest", "[DAGNetworkTest]")
+{
+  DAGNetwork<> model;
+  model.InputDimensions() = { 6 };
+  model.SetName(model.Add<Linear>(4), "fc1");
+  model.SetName(model.Add<Linear>(2), "fc2");
+  model.Connect("fc1", "fc2");
+
+  DAGNetwork<> copied(model);
+  REQUIRE(copied.LayerId("fc1") == 0);
+  REQUIRE(copied.LayerId("fc2") == 1);
+
+  copied.SetName(0, "changed");
+  REQUIRE(model.LayerId("fc1") == 0);
+  REQUIRE_THROWS_AS(model.LayerId("changed"), std::logic_error);
+
+  DAGNetwork<> assigned;
+  assigned = model;
+  REQUIRE(assigned.LayerId("fc2") == 1);
+
+  DAGNetwork<> moved(std::move(copied));
+  REQUIRE(moved.LayerId("changed") == 0);
+  REQUIRE(moved.LayerId("fc2") == 1);
+
+  DAGNetwork<> moveAssigned;
+  moveAssigned = std::move(assigned);
+  REQUIRE(moveAssigned.LayerId("fc1") == 0);
+
+  arma::mat input = arma::randu<arma::mat>(6, 3);
+  arma::mat output;
+  moveAssigned.Predict(input, output);
+  REQUIRE(output.n_rows == 2);
+  REQUIRE(output.n_cols == 3);
+}
+
+TEST_CASE("DAGNetworkLayerNamesSerializationTest", "[DAGNetworkTest]")
+{
+  DAGNetwork<> model;
+  model.InputDimensions() = { 6 };
+  model.SetName(model.Add<Linear>(4), "fc1");
+  model.SetName(model.Add<Sigmoid>(), "act");
+  model.SetName(model.Add<Linear>(2), "fc2");
+  model.Connect("fc1", "act");
+  model.Connect("act", "fc2");
+
+  arma::mat input = arma::randu<arma::mat>(6, 5);
+  arma::mat output;
+  model.Predict(input, output);
+
+  DAGNetwork<> xmlModel, jsonModel, binaryModel;
+  xmlModel.SetName(xmlModel.Add<Linear>(10), "removed");
+
+  SerializeObjectAll(model, xmlModel, jsonModel, binaryModel);
+
+  REQUIRE_THROWS_AS(xmlModel.LayerId("removed"), std::logic_error);
+  for (DAGNetwork<>* m : { &xmlModel, &jsonModel, &binaryModel })
+  {
+    REQUIRE(m->LayerId("fc1") == 0);
+    REQUIRE(m->LayerId("act") == 1);
+    REQUIRE(m->LayerId("fc2") == 2);
+  }
+
+  arma::mat xmlOutput, jsonOutput, binaryOutput;
+  xmlModel.Predict(input, xmlOutput);
+  jsonModel.Predict(input, jsonOutput);
+  binaryModel.Predict(input, binaryOutput);
+  CheckMatrices(output, xmlOutput, jsonOutput, binaryOutput);
+}
+
+TEST_CASE("DAGNetworkLayerNamesOldVersionTest", "[DAGNetworkTest]")
+{
+  DAGNetwork<> model;
+  model.InputDimensions() = { 6 };
+  model.SetName(model.Add<Linear>(4), "fc1");
+  model.SetName(model.Add<Linear>(2), "fc2");
+  model.Connect("fc1", "fc2");
+
+  arma::mat input = arma::randu<arma::mat>(6, 5);
+  arma::mat output, newOutput;
+  model.Predict(input, output);
+
+  DAGNetwork<> newModel;
+  newModel.SetName(newModel.Add<Linear>(3), "stale");
+
+  // Use the version 0 layout, which has no layer names.
+  std::stringstream stream;
+  {
+    cereal::BinaryOutputArchive ar(stream);
+    model.serialize(ar, 0);
+  }
+  {
+    cereal::BinaryInputArchive ar(stream);
+    newModel.serialize(ar, 0);
+  }
+
+  REQUIRE_THROWS_AS(newModel.LayerId("stale"), std::logic_error);
+  REQUIRE_THROWS_AS(newModel.LayerId("fc1"), std::logic_error);
+  REQUIRE(newModel.LayerName(0) == "");
+
+  newModel.Predict(input, newOutput);
+  CheckMatrices(output, newOutput);
+}

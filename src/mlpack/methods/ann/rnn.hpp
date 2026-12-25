@@ -83,9 +83,9 @@ class RNN
    * @param args The parameters to pass to the constructor of the layer.
    */
   template<typename LayerType, typename... Args>
-  void Add(Args&&... args)
+  size_t Add(Args&&... args)
   {
-    network.template Add<LayerType>(std::forward<Args>(args)...);
+    return network.template Add<LayerType>(std::forward<Args>(args)...);
   }
 
   /**
@@ -96,9 +96,10 @@ class RNN
    */
   template<template<typename...> typename LayerType,
            typename... Args>
-  void Add(Args&&... args)
+  size_t Add(Args&&... args)
   {
-    network.template Add<LayerType<MatType>>(std::forward<Args>(args)...);
+    return network.template Add<LayerType<MatType>>(
+        std::forward<Args>(args)...);
   }
 
   /**
@@ -118,12 +119,30 @@ class RNN
    * @param layer The layer to be added to the model.
    */
   template<typename LayerType>
-  void Add(LayerType&& layer,
-           // This SFINAE can be removed in mlpack 5.0.0.
-           typename std::enable_if<!std::is_pointer_v<
-                std::remove_reference_t<LayerType>>>::type* = 0)
+  size_t Add(LayerType&& layer,
+             // This SFINAE can be removed in mlpack 5.0.0.
+             typename std::enable_if<!std::is_pointer_v<
+                  std::remove_reference_t<LayerType>>>::type* = 0)
   {
-    network.Add(std::forward<LayerType>(layer));
+    return network.Add(std::forward<LayerType>(layer));
+  }
+
+  // Assign a unique, non-empty name to an existing layer.
+  void SetName(const size_t layerId, const std::string& name)
+  {
+    network.SetName(layerId, name);
+  }
+
+  // Get the id of the layer with the given name.
+  size_t LayerId(const std::string& name) const
+  {
+    return network.LayerId(name);
+  }
+
+  // Get the name of the given layer, or an empty string if it has none.
+  std::string LayerName(const size_t layerId) const
+  {
+    return network.LayerName(layerId);
   }
 
   //! Get the network model.

@@ -50,6 +50,7 @@ DAGNetwork<
     parentsList(other.parentsList),
     layerAxes(other.layerAxes),
     layerConnections(other.layerConnections),
+    layerNames(other.layerNames),
 
     parameters(other.parameters),
     inputDimensions(other.inputDimensions),
@@ -85,6 +86,7 @@ DAGNetwork<
     network(std::move(other.network)),
     layerAxes(std::move(other.layerAxes)),
     layerConnections(std::move(other.layerConnections)),
+    layerNames(std::move(other.layerNames)),
 
     parameters(std::move(other.parameters)),
     inputDimensions(std::move(other.inputDimensions)),
@@ -127,6 +129,7 @@ DAGNetwork<
     childrenList = other.childrenList;
     layerAxes = other.layerAxes;
     layerConnections = other.layerConnections;
+    layerNames = other.layerNames;
 
     parameters = other.parameters;
     inputDimensions = other.inputDimensions;
@@ -172,6 +175,7 @@ DAGNetwork<OutputLayerType,
     childrenList = std::move(other.childrenList);
     layerAxes = std::move(other.layerAxes);
     layerConnections = std::move(other.layerConnections);
+    layerNames = std::move(other.layerNames);
 
     parameters = std::move(other.parameters);
     inputDimensions = std::move(other.inputDimensions);
@@ -248,6 +252,101 @@ void DAGNetwork<
   validOutputDimensions = false;
   graphIsSet = false;
   layerMemoryIsSet = false;
+}
+
+template<typename OutputLayerType,
+         typename InitializationRuleType,
+         typename MatType>
+void DAGNetwork<
+    OutputLayerType,
+    InitializationRuleType,
+    MatType
+>::SetName(const size_t layerId, const std::string& name)
+{
+  if (layerId >= network.size())
+  {
+    std::ostringstream errMessage;
+    errMessage << "DAGNetwork::SetName(): layer "
+        << layerId << " does not exist in the network.";
+    throw std::logic_error(errMessage.str());
+  }
+
+  if (name.empty())
+  {
+    throw std::logic_error("DAGNetwork::SetName(): layer name cannot be "
+        "empty.");
+  }
+
+  auto it = layerNames.find(name);
+  if (it != layerNames.end())
+  {
+    if (it->second == layerId)
+      return;
+
+    std::ostringstream errMessage;
+    errMessage << "DAGNetwork::SetName(): name '" << name
+        << "' is already used by layer " << it->second << ".";
+    throw std::logic_error(errMessage.str());
+  }
+
+  // A layer holds at most one name.
+  for (auto i = layerNames.begin(); i != layerNames.end(); ++i)
+  {
+    if (i->second == layerId)
+    {
+      layerNames.erase(i);
+      break;
+    }
+  }
+
+  layerNames[name] = layerId;
+}
+
+template<typename OutputLayerType,
+         typename InitializationRuleType,
+         typename MatType>
+size_t DAGNetwork<
+    OutputLayerType,
+    InitializationRuleType,
+    MatType
+>::LayerId(const std::string& name) const
+{
+  auto it = layerNames.find(name);
+  if (it == layerNames.end())
+  {
+    std::ostringstream errMessage;
+    errMessage << "DAGNetwork::LayerId(): no layer named '" << name
+        << "' exists in the network.";
+    throw std::logic_error(errMessage.str());
+  }
+
+  return it->second;
+}
+
+template<typename OutputLayerType,
+         typename InitializationRuleType,
+         typename MatType>
+std::string DAGNetwork<
+    OutputLayerType,
+    InitializationRuleType,
+    MatType
+>::LayerName(const size_t layerId) const
+{
+  if (layerId >= network.size())
+  {
+    std::ostringstream errMessage;
+    errMessage << "DAGNetwork::LayerName(): layer "
+        << layerId << " does not exist in the network.";
+    throw std::logic_error(errMessage.str());
+  }
+
+  for (auto it = layerNames.begin(); it != layerNames.end(); ++it)
+  {
+    if (it->second == layerId)
+      return it->first;
+  }
+
+  return "";
 }
 
 template<typename OutputLayerType,
@@ -1592,7 +1691,7 @@ void DAGNetwork<
     OutputLayerType,
     InitializationRuleType,
     MatType
->::serialize(Archive& ar, const uint32_t /* version */)
+>::serialize(Archive& ar, const uint32_t version)
 {
   // Note: if you define MLPACK_ANN_IGNORE_SERIALIZATION_WARNING, you had
   // better ensure that every layer you are serializing has had
@@ -1636,6 +1735,12 @@ void DAGNetwork<
     ar(CEREAL_NVP(parentsList));
     ar(CEREAL_NVP(layerAxes));
     ar(CEREAL_NVP(layerConnections));
+
+    if (version >= 1)
+      ar(CEREAL_NVP(layerNames));
+    else if (cereal::is_loading<Archive>())
+      layerNames.clear();
+
     ar(CEREAL_NVP(parameters));
 
     ar(CEREAL_NVP(inputDimensions));
