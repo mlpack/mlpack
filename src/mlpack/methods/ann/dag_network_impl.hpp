@@ -326,11 +326,9 @@ size_t DAGNetwork<
 template<typename OutputLayerType,
          typename InitializationRuleType,
          typename MatType>
-std::string DAGNetwork<
-    OutputLayerType,
-    InitializationRuleType,
-    MatType
->::LayerName(const size_t layerId) const
+std::string
+DAGNetwork<OutputLayerType, InitializationRuleType, MatType>::LayerName(
+    const size_t layerId) const
 {
   if (layerId >= network.size())
   {

@@ -219,11 +219,9 @@ size_t FFN<
 template<typename OutputLayerType,
          typename InitializationRuleType,
          typename MatType>
-std::string FFN<
-    OutputLayerType,
-    InitializationRuleType,
-    MatType
->::LayerName(const size_t layerId) const
+std::string
+FFN<OutputLayerType, InitializationRuleType, MatType>::LayerName(
+    const size_t layerId) const
 {
   if (layerId >= network.Network().size())
   {
