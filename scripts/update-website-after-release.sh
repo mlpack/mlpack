@@ -51,6 +51,10 @@ rel_mon_txt=`date -d "$rel_mon/01" +%B`;
 cd ../;
 rm -r mlpack-$MAJOR.$MINOR.$PATCH/;
 
+# Update the link to the newest version.
+rm mlpack-latest.tar.gz;
+ln -s mlpack-$MAJOR.$MINOR.$PATCH.tar.gz mlpack-latest.tar.gz;
+
 # Get the size.
 tar_size=`ls -lh mlpack-$MAJOR.$MINOR.$PATCH.tar.gz | awk -F' ' '{ print $5 }'`;
 cd ../;
@@ -72,7 +76,7 @@ sed -i 's/<span id="file-size">[^<]*<\/span>/<span id="file-size">'$tar_size'B<\
 git add index.html download.html;
 git commit -m "Update links to latest stable version.";
 
-git add files/mlpack-$MAJOR.$MINOR.$PATCH.tar.gz;
+git add files/mlpack-$MAJOR.$MINOR.$PATCH.tar.gz files/mlpack-latest.tar.gz;
 git commit -m "Release version $MAJOR.$MINOR.$PATCH.";
 
 # Finally, push, and we're done.
