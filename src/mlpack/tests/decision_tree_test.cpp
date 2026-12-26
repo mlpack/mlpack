@@ -339,6 +339,73 @@ TEST_CASE("BestBinaryNumericSplitMinSamplesTest", "[DecisionTreeTest]")
 }
 
 /**
+ * Check that the BestBinaryNumericSplit considers the split that leaves exactly
+ * the minimum number of points in the right child.
+ */
+TEST_CASE("BestBinaryNumericSplitMinimumRightChildTest", "[DecisionTreeTest]")
+{
+  // The only perfect split leaves three points in the right child.
+  arma::vec values("0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0");
+  arma::Row<size_t> labels("0 0 0 0 0 0 0 0 1 1 1");
+  arma::rowvec weights(labels.n_elem);
+  weights.ones();
+
+  arma::vec splitInfo;
+  BestBinaryNumericSplit<GiniGain>::AuxiliarySplitInfo aux;
+
+  // Call the method to do the splitting.
+  const double bestGain = GiniGain::Evaluate<false>(labels, 2, weights);
+  const double gain = BestBinaryNumericSplit<GiniGain>::SplitIfBetter<false>(
+      bestGain, values, labels, 2, weights, 3, 1e-7, splitInfo, aux);
+  const double weightedGain =
+      BestBinaryNumericSplit<GiniGain>::SplitIfBetter<true>(bestGain, values,
+      labels, 2, weights, 3, 1e-7, splitInfo, aux);
+
+  // The split is perfect, so we should be able to accomplish a gain of 0.
+  REQUIRE(gain == Approx(0.0).margin(1e-7));
+
+  // Make sure weight works and is not different than the unweighted one.
+  REQUIRE(gain == weightedGain);
+
+  // The splitting point should be between 0.7 and 0.8.
+  REQUIRE(splitInfo.n_elem == 1);
+  REQUIRE(splitInfo[0] > 0.7);
+  REQUIRE(splitInfo[0] < 0.8);
+}
+
+/**
+ * Check that the BestBinaryNumericSplit can split a dimension that has exactly
+ * twice the minimum number of points.
+ */
+TEST_CASE("BestBinaryNumericSplitTwiceMinSamplesTest", "[DecisionTreeTest]")
+{
+  arma::vec values("0.0 0.1 0.2 0.3 0.4 0.5");
+  arma::Row<size_t> labels("0 0 0 1 1 1");
+  arma::rowvec weights(labels.n_elem);
+  weights.ones();
+
+  arma::vec splitInfo;
+  BestBinaryNumericSplit<GiniGain>::AuxiliarySplitInfo aux;
+
+  // Call the method to do the splitting.
+  const double bestGain = GiniGain::Evaluate<false>(labels, 2, weights);
+  const double gain = BestBinaryNumericSplit<GiniGain>::SplitIfBetter<false>(
+      bestGain, values, labels, 2, weights, 3, 1e-7, splitInfo, aux);
+  const double weightedGain =
+      BestBinaryNumericSplit<GiniGain>::SplitIfBetter<true>(bestGain, values,
+      labels, 2, weights, 3, 1e-7, splitInfo, aux);
+
+  // The only allowed split is perfect.
+  REQUIRE(gain == Approx(0.0).margin(1e-7));
+  REQUIRE(gain == weightedGain);
+
+  // The splitting point should be between 0.2 and 0.3.
+  REQUIRE(splitInfo.n_elem == 1);
+  REQUIRE(splitInfo[0] > 0.2);
+  REQUIRE(splitInfo[0] < 0.3);
+}
+
+/**
  * Check that the BestBinaryNumericSplit doesn't split a dimension that gives no
  * gain.
  */
@@ -1117,6 +1184,29 @@ TEST_CASE("PerfectTrainingSet", "[DecisionTreeTest][tiny]")
       else
         REQUIRE(probabilities[j] == Approx(0.0).margin(1e-5));
     }
+  }
+}
+
+/**
+ * Make sure that a decision tree can separate the point with the largest value
+ * of a dimension from the other points.
+ */
+TEST_CASE("LargestValueSeparationTest", "[DecisionTreeTest][tiny]")
+{
+  // One dimension; only the last point has a different label.
+  arma::mat dataset("0.0 0.1 0.2 0.3 0.4 0.5");
+  arma::Row<size_t> labels("0 0 0 0 0 1");
+  arma::rowvec weights(labels.n_elem);
+  weights.ones();
+
+  // Minimum leaf size of 1.
+  DecisionTree<> d(dataset, labels, 2, 1, 0.0);
+  DecisionTree<> wd(dataset, labels, 2, weights, 1, 0.0);
+
+  for (size_t i = 0; i < dataset.n_cols; ++i)
+  {
+    REQUIRE(d.Classify(dataset.col(i)) == labels[i]);
+    REQUIRE(wd.Classify(dataset.col(i)) == labels[i]);
   }
 }
 
