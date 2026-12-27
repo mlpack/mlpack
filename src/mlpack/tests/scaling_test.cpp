@@ -227,3 +227,27 @@ TEMPLATE_TEST_CASE("ZCAWhiteningTest", "[ScalingTest]",
   scale.InverseTransform(output, temp);
   CheckMatrices(dataset, temp, tolerance);
 }
+
+/**
+ * Check that whitening and its inverse preserve correlated features.
+ */
+TEMPLATE_TEST_CASE("WhiteningRoundTripTest", "[ScalingTest]",
+    PCAWhitening<arma::mat>, PCAWhitening<arma::fmat>,
+    ZCAWhitening<arma::mat>, ZCAWhitening<arma::fmat>)
+{
+  using ElemType = typename TestType::ElemType;
+  using MatType = arma::Mat<ElemType>;
+  const double tolerance = std::is_same_v<ElemType, float> ? 1e-4 : 1e-5;
+
+  const MatType dataset = {{1, 2, 3, 4, 5},
+                           {3, 1, 5, 2, 4},
+                           {2, 1, 2, 4, 7}};
+
+  TestType scaler;
+  MatType whitened, restored;
+  scaler.Fit(dataset);
+  scaler.Transform(dataset, whitened);
+  scaler.InverseTransform(whitened, restored);
+
+  CheckMatrices(dataset, restored, tolerance);
+}

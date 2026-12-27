@@ -86,8 +86,8 @@ class ZCAWhitening
    */
   void InverseTransform(const MatType& input, MatType& output)
   {
-    output = inv(pca.EigenVectors()) * arma::diagmat(sqrt(
-        pca.EigenValues())) * inv(pca.EigenVectors().t()) * input;
+    output = pca.EigenVectors() * arma::diagmat(sqrt(pca.EigenValues()))
+        * pca.EigenVectors().t() * input;
     output = (output.each_col() + pca.ItemMean());
   }
 

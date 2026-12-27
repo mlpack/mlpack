@@ -105,8 +105,7 @@ class PCAWhitening
    */
   void InverseTransform(const MatType& input, MatType& output)
   {
-    output = arma::diagmat(sqrt(eigenValues)) * inv(eigenVectors.t())
-        * input;
+    output = eigenVectors * arma::diagmat(sqrt(eigenValues)) * input;
     output = (output.each_col() + itemMean);
   }
 
