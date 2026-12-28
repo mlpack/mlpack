@@ -4,6 +4,8 @@
 
 _????-??-??_
 
+ * Add `SEFR` classifier, a hyperparameter-free linear classifier with
+   linear-time and incremental training (#4251).
 
 ## mlpack 4.9.0
 
