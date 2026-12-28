@@ -1582,9 +1582,6 @@ bound](#growing-the-bound-2) for ways to grow a `CellBound`.
    vector with elements equal to the midpoint of `b` in each dimension) and
    store it in the vector `center`.  `center` should be of type `arma::vec`.
 
- * `b.Diameter()` computes the longest diagonal of the hyperrectangle specified
-   by `b`.
-
  * A `CellBound` can be serialized with
    [`Save()` and `Load()`](../../load_save.md#mlpack-models-and-objects).
 

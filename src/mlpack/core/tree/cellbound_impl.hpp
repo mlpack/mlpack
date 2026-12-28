@@ -965,9 +965,11 @@ inline bool CellBound<DistanceType, ElemType>::Contains(
   return ContainsAddress(address, loAddress, hiAddress);
 }
 
-
 /**
  * Returns the diameter of the hyperrectangle (that is, the longest diagonal).
+ *
+ * NOTE: this implementation only considers the first bounding box and that does
+ * not make sense.  The method will be removed in mlpack 5.0.0.
  */
 template<typename DistanceType, typename ElemType>
 inline ElemType CellBound<DistanceType, ElemType>::Diameter() const
@@ -983,7 +985,7 @@ inline ElemType CellBound<DistanceType, ElemType>::Diameter() const
   return d;
 }
 
-//! Serialize the bound object.
+// Serialize the bound object.
 template<typename DistanceType, typename ElemType>
 template<typename Archive>
 void CellBound<DistanceType, ElemType>::serialize(
@@ -1002,5 +1004,5 @@ void CellBound<DistanceType, ElemType>::serialize(
 
 } // namespace mlpack
 
-#endif // MLPACK_CORE_TREE_HRECTBOUND_IMPL_HPP
+#endif // MLPACK_CORE_TREE_CELLBOUND_IMPL_HPP
 
