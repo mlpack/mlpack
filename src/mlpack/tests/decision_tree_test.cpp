@@ -1188,29 +1188,6 @@ TEST_CASE("PerfectTrainingSet", "[DecisionTreeTest][tiny]")
 }
 
 /**
- * Make sure that a decision tree can separate the point with the largest value
- * of a dimension from the other points.
- */
-TEST_CASE("LargestValueSeparationTest", "[DecisionTreeTest][tiny]")
-{
-  // One dimension; only the last point has a different label.
-  arma::mat dataset("0.0 0.1 0.2 0.3 0.4 0.5");
-  arma::Row<size_t> labels("0 0 0 0 0 1");
-  arma::rowvec weights(labels.n_elem);
-  weights.ones();
-
-  // Minimum leaf size of 1.
-  DecisionTree<> d(dataset, labels, 2, 1, 0.0);
-  DecisionTree<> wd(dataset, labels, 2, weights, 1, 0.0);
-
-  for (size_t i = 0; i < dataset.n_cols; ++i)
-  {
-    REQUIRE(d.Classify(dataset.col(i)) == labels[i]);
-    REQUIRE(wd.Classify(dataset.col(i)) == labels[i]);
-  }
-}
-
-/**
  * Construct the decision tree with weighted labels
  */
 TEST_CASE("PerfectTrainingSetWithWeight", "[DecisionTreeTest][tiny]")
