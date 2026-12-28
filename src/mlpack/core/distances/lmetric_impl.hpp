@@ -102,6 +102,20 @@ typename VecTypeA::elem_type LMetric<INT_MAX, false>::Evaluate(
     const VecTypeA& a,
     const VecTypeB& b)
 {
+  // NOTE: even though TakeRoot is false, we don't actually return the
+  // non-rooted Chebyshev distance.  The reason is that the intention of setting
+  // TakeRoot to false is to skip a computational step.  Since the Chebyshev
+  // distance doesn't *have* that computational step... we don't need to bother
+  // with it.
+  return arma::as_scalar(arma::max(arma::abs(a - b)));
+}
+
+template<>
+template<typename VecTypeA, typename VecTypeB>
+typename VecTypeA::elem_type LMetric<INT_MAX, true>::Evaluate(
+    const VecTypeA& a,
+    const VecTypeB& b)
+{
   return arma::as_scalar(arma::max(arma::abs(a - b)));
 }
 

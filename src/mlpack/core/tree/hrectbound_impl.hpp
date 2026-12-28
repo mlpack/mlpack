@@ -214,18 +214,16 @@ inline ElemType HRectBound<DistanceType, ElemType>::MinDistance(
     // Since only one of 'lower' or 'higher' is negative, if we add each's
     // absolute value to itself and then sum those two, our result is the
     // nonnegative half of the equation times two; then we raise to power Power.
+    const ElemType dist =
+        (lower + std::fabs(lower)) + (higher + std::fabs(higher));
     if (DistanceType::Power == 1)
-      sum += (lower + std::fabs(lower)) + (higher + std::fabs(higher));
+      sum += dist;
     else if (DistanceType::Power == 2)
-    {
-      ElemType dist = (lower + std::fabs(lower)) + (higher + std::fabs(higher));
       sum += dist * dist;
-    }
+    else if (DistanceType::Power == INT_MAX /* Chebyshev distance */)
+      sum = std::max(sum, dist);
     else
-    {
-      sum += std::pow((lower + std::fabs(lower)) + (higher + std::fabs(higher)),
-          (ElemType) DistanceType::Power);
-    }
+      sum += std::pow(dist, (ElemType) DistanceType::Power);
   }
 
   // Now take the Power'th root (but make sure our result is squared if it needs
@@ -240,6 +238,11 @@ inline ElemType HRectBound<DistanceType, ElemType>::MinDistance(
       return (ElemType) std::sqrt(sum) * 0.5;
     else
       return sum * 0.25;
+  }
+  else if (DistanceType::Power == INT_MAX)
+  {
+    // The result is the same regardless of TakeRoot.
+    return sum * 0.5;
   }
   else
   {
@@ -274,18 +277,16 @@ ElemType HRectBound<DistanceType, ElemType>::MinDistance(
     //   (x * 2)^2 / 4 = x^2
 
     // The compiler should optimize out this if statement entirely.
+    const ElemType dist =
+        (lower + std::fabs(lower)) + (higher + std::fabs(higher));
     if (DistanceType::Power == 1)
-      sum += (lower + std::fabs(lower)) + (higher + std::fabs(higher));
+      sum += dist;
     else if (DistanceType::Power == 2)
-    {
-      ElemType dist = (lower + std::fabs(lower)) + (higher + std::fabs(higher));
       sum += dist * dist;
-    }
+    else if (DistanceType::Power == INT_MAX /* Chebyshev distance */)
+      sum = std::max(sum, dist);
     else
-    {
-      sum += std::pow((lower + std::fabs(lower)) + (higher + std::fabs(higher)),
-          (ElemType) DistanceType::Power);
-    }
+      sum += std::pow(dist, (ElemType) DistanceType::Power);
 
     // Move bound pointers.
     mbound++;
@@ -301,6 +302,11 @@ ElemType HRectBound<DistanceType, ElemType>::MinDistance(
       return (ElemType) std::sqrt(sum) * 0.5;
     else
       return sum * 0.25;
+  }
+  else if (DistanceType::Power == INT_MAX)
+  {
+    // The Chebyshev distance ignores the setting of TakeRoot.
+    return sum * 0.5;
   }
   else
   {
@@ -327,7 +333,7 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
 
   for (size_t d = 0; d < dim; d++)
   {
-    ElemType v = std::max(fabs(point[d] - bounds[d].Lo()),
+    const ElemType v = std::max(fabs(point[d] - bounds[d].Lo()),
         fabs(bounds[d].Hi() - point[d]));
 
     // The compiler should optimize out this if statement entirely.
@@ -335,6 +341,8 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       sum += v; // v is non-negative.
     else if (DistanceType::Power == 2)
       sum += v * v;
+    else if (DistanceType::Power == INT_MAX)
+      sum = std::max(sum, v);
     else
       sum += std::pow(v, (ElemType) DistanceType::Power);
   }
@@ -346,6 +354,8 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       return sum;
     else if (DistanceType::Power == 2)
       return (ElemType) std::sqrt(sum);
+    else if (DistanceType::Power == INT_MAX)
+      return sum;
     else
       return (ElemType) std::pow((double) sum, 1.0 /
           (double) DistanceType::Power);
@@ -366,10 +376,9 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
 
   Log::Assert(dim == other.dim);
 
-  ElemType v;
   for (size_t d = 0; d < dim; d++)
   {
-    v = std::max(fabs(other.bounds[d].Hi() - bounds[d].Lo()),
+    const ElemType v = std::max(fabs(other.bounds[d].Hi() - bounds[d].Lo()),
         fabs(bounds[d].Hi() - other.bounds[d].Lo()));
 
     // The compiler should optimize out this if statement entirely.
@@ -377,6 +386,8 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       sum += v; // v is non-negative.
     else if (DistanceType::Power == 2)
       sum += v * v;
+    else if (DistanceType::Power == INT_MAX)
+      sum = std::max(sum, v);
     else
       sum += std::pow(v, (ElemType) DistanceType::Power);
   }
@@ -388,6 +399,8 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       return sum;
     else if (DistanceType::Power == 2)
       return (ElemType) std::sqrt(sum);
+    else if (DistanceType::Power == INT_MAX)
+      return sum;
     else
       return (ElemType) std::pow((double) sum, 1.0 /
           (double) DistanceType::Power);
@@ -437,6 +450,11 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
       loSum += vLo * vLo;
       hiSum += vHi * vHi;
     }
+    else if (DistanceType::Power == INT_MAX)
+    {
+      loSum = std::max(loSum, vLo);
+      hiSum = std::max(hiSum, vHi);
+    }
     else
     {
       loSum += std::pow(vLo, (ElemType) DistanceType::Power);
@@ -451,6 +469,8 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
     else if (DistanceType::Power == 2)
       return RangeType<ElemType>((ElemType) std::sqrt(loSum),
                                        (ElemType) std::sqrt(hiSum));
+    else if (DistanceType::Power == INT_MAX)
+      return RangeType<ElemType>(loSum, hiSum);
     else
     {
       return RangeType<ElemType>(
@@ -517,6 +537,11 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
       loSum += vLo * vLo;
       hiSum += vHi * vHi;
     }
+    else if (DistanceType::Power == INT_MAX)
+    {
+      loSum = std::max(loSum, vLo);
+      hiSum = std::max(hiSum, vHi);
+    }
     else
     {
       loSum += std::pow(vLo, (ElemType) DistanceType::Power);
@@ -531,6 +556,8 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
     else if (DistanceType::Power == 2)
       return RangeType<ElemType>((ElemType) std::sqrt(loSum),
                                  (ElemType) std::sqrt(hiSum));
+    else if (DistanceType::Power == INT_MAX)
+      return RangeType<ElemType>(loSum, hiSum);
     else
     {
       return RangeType<ElemType>(
@@ -703,10 +730,20 @@ inline ElemType HRectBound<DistanceType, ElemType>::Diameter() const
 {
   ElemType d = 0;
   for (size_t i = 0; i < dim; ++i)
-    d += std::pow(bounds[i].Hi() - bounds[i].Lo(),
-        (ElemType) DistanceType::Power);
+  {
+    const ElemType diff = bounds[i].Hi() - bounds[i].Lo();
+    if (DistanceType::Power == 1)
+      d += diff;
+    else if (DistanceType::Power == 2)
+      d += diff * diff;
+    else if (DistanceType::Power == INT_MAX)
+      d = std::max(d, diff);
+    else
+      d += std::pow(diff, (ElemType) DistanceType::Power);
+  }
 
-  if (DistanceType::TakeRoot)
+  if (DistanceType::TakeRoot &&
+      DistanceType::Power != 1 && DistanceType::Power != INT_MAX)
     return (ElemType) std::pow((double) d, 1.0 / (double) DistanceType::Power);
   else
     return d;
