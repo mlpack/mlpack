@@ -55,6 +55,8 @@ Group points into clusters.
 
  * [`DBSCAN`](methods/dbscan.md): clustering with the density-based DBSCAN
    algorithm; supports noisy data
+ * [`KMeans`](methods/kmeans.md): the standard k-means clustering algorithm with
+   lots of accelerated variants
  * [`MeanShift`](methods/mean_shift.md): clustering with the density-based mean
    shift algorithm
 
@@ -71,6 +73,8 @@ Computations based on distance metrics.
    with tree-based algorithms.
  * [`KFN`](methods/kfn.md): `k`-furthest-neighbor search (exact and approximate)
    with tree-based algorithms.
+ * [`RangeSearch`](methods/range_search.md): range search with tree-based
+   algorithms.
 
 ## Object Detection
 

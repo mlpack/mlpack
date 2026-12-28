@@ -63,6 +63,8 @@ std::cout << " * " << arma::accu(assignments == SIZE_MAX) << " points "
  * [mlpack clustering algorithms](../modeling.md#clustering)
  * [DBSCAN on Wikipedia](https://en.wikipedia.org/wiki/DBSCAN)
  * [A density-based algorithm for discovering clusters in large spatial databases with noise (pdf)](https://cdn.aaai.org/KDD/1996/KDD96-037.pdf)
+ * [`KMeans`](kmeans.md)
+ * [`RangeSearch`](range_search.md)
 
 ### Constructors
 
@@ -221,9 +223,9 @@ noise point, as well as the average distance from each point to its assigned
 centroid.
 
 ```c++
-// See https://datasets.mlpack.org/satellite.train.csv.
 arma::mat dataset;
-mlpack::Load("satellite.train.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/satellite.train.csv", dataset,
+    mlpack::Fatal);
 
 // Create DBSCAN object with parameters tuned to the satellite dataset and
 // perform clustering.
@@ -262,9 +264,9 @@ Perform DBSCAN clustering on the wave energy farm dataset, setting `batchMode`
 to `false` to save RAM usage during range searching.
 
 ```c++
-// See https://datasets.mlpack.org/wave_energy_farm_100.csv.
 arma::mat dataset;
-mlpack::Load("wave_energy_farm_100.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/wave_energy_farm_100.csv", dataset,
+    mlpack::Fatal);
 
 // Create DBSCAN object and set parameters.
 mlpack::DBSCAN dbscan(10000.0 /* radius */,
@@ -291,9 +293,8 @@ mlpack::Save("wave_energy_centroids.csv", centroids);
 Perform DBSCAN clustering on the cloud dataset using the Manhattan distance.
 
 ```c++
-// See https://datasets.mlpack.org/cloud.csv.
 arma::mat dataset;
-mlpack::Load("cloud.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/cloud.csv", dataset, mlpack::Fatal);
 
 // Create the DBSCAN object using a custom distance type.
 // Because DBSCAN uses RangeSearch for all of its distance-related computations,
@@ -326,9 +327,8 @@ matrices to represent the data via the
 [`RangeSearchType` template parameter](#advanced-functionality-template-parameters).
 
 ```c++
-// See https://datasets.mlpack.org/cloud.csv.
 arma::fmat dataset;
-mlpack::Load("cloud.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/cloud.csv", dataset, mlpack::Fatal);
 
 // Create the DBSCAN object using a custom `RangeSearch` that uses `arma::fmat`
 // as the matrix type.
@@ -361,9 +361,8 @@ using mlpack's `RangeSearch` class with the
 [`CoverTree`](../core/trees/cover_tree.md) for range search operations.
 
 ```c++
-// See https://datasets.mlpack.org/cloud.csv.
 arma::fmat dataset;
-mlpack::Load("cloud.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/cloud.csv", dataset, mlpack::Fatal);
 
 // Create the DBSCAN object using a custom `RangeSearch` that uses `arma::fmat`
 // as the matrix type and `CoverTree` as the tree type.
@@ -404,24 +403,24 @@ as a part of that template parameter.
 
 ---
 
-<!-- TODO: elaborate here once RangeSearch is documented -->
-
  * `RangeSearchType` specifies the algorithm to be used when performing range
    searches.
-   - By default, the `RangeSearch` class is used, which uses an efficient
-     dual-tree [`KDTree`](../core/trees/kdtree.md)-based search.
+   - By default, the [`RangeSearch`](range_search.md) class is used, which uses
+     an efficient dual-tree [`KDTree`](../core/trees/kdtree.md)-based search.
 
    - When `batchMode` is set to `false`, then single-tree search is used.
 
-   - The `RangeSearch` class is itself configurable with template parameters;
+   - The `RangeSearch` class is itself
+     [configurable with template parameters](range_search.md#advanced-functionality-template-parameters);
      its full signature is:
 
 ```
 RangeSearch<DistanceType, MatType, TreeType>
 ```
 
- * When using mlpack's `RangeSearch` class as `RangeSearchType`, each of its
-   individual template parameters can be specified:
+ * When using mlpack's [`RangeSearch`](range_search.md) class as
+   `RangeSearchType`, each of its individual template parameters can be
+   specified:
    - `DistanceType` can be any valid [distance metric](../core/distances.md);
      the default is [`EuclideanDistance`](../core/distances.md#lmetric).
    - `MatType` should be any matrix type implementing the Armadillo API; the
@@ -431,6 +430,8 @@ RangeSearch<DistanceType, MatType, TreeType>
        [`Cluster()`](#clustering).
    - `TreeType` is the [tree type](../core/trees.md) used for tree-based
      searching.  By default, [`KDTree`](../core/trees/kdtree.md) is used.
+   - See the [`RangeSearch` class documentation](range_search.md) for more
+     information.
 
  * To use a custom distance metric with `DBSCAN` without modifying any other
    template parameters, use `RangeSearch<DistanceType>`.

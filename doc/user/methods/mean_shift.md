@@ -54,6 +54,7 @@ for (size_t c = 0; c < centroids.n_cols; ++c)
  * [mlpack kernels](../core/kernels.md)
  * [Mean shift on Wikipedia](https://en.wikipedia.org/wiki/Mean_shift)
  * [Mean Shift, Mode Seeking, and Clustering (pdf)](https://members.loria.fr/MOBerger/Enseignement/Master2/Exposes/meanShiftCluster.pdf)
+ * [`KMeans`](kmeans.md)
 
 ### Constructors
 
@@ -117,7 +118,7 @@ for (size_t c = 0; c < centroids.n_cols; ++c)
      `centroids`.
    - `centroids` will be set to size `data.n_rows` x `numClusters`, where
      `numClusters` is the number of clusters found by the mean shift algorithm.
-   - The `i`th cluster centroid can be obtained with `clusters.col(i)`.
+   - The `i`th cluster centroid can be obtained with `centroids.col(i)`.
 
 ---
 
@@ -141,7 +142,7 @@ for (size_t c = 0; c < centroids.n_cols; ++c)
 | `centroids` | [`arma::mat`](../matrices.md) | [Column-major](../matrices.md#representing-data-in-mlpack) matrix that centroids will be stored into. | _(N/A)_ |
 | `assignments` | [`arma::Row<size_t>`](../matrices.md) | Vector to store cluster assignments for each point into. | _(N/A)_ |
 | `forceConvergence` | `bool` | If `true`, forces convergence of every cluster, ignoring `maxIterations`. | `false` |
-| `useSeeds` | `bool` | If `true`, estimates of high-density regions in the dataset will be used as initial centroids, instead of the full dataset. | `true`
+| `useSeeds` | `bool` | If `true`, estimates of high-density regions in the dataset will be used as initial centroids, instead of the full dataset. | `true` |
 
 ***Notes***:
 
@@ -181,9 +182,9 @@ Perform mean shift clustering on the satellite dataset and print the average
 distance from each point to its assigned centroid.
 
 ```c++
-// See https://datasets.mlpack.org/satellite.train.csv.
 arma::mat dataset;
-mlpack::Load("satellite.train.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/satellite.train.csv", dataset,
+    mlpack::Fatal);
 
 // Create MeanShift object with default parameters and perform clustering.
 mlpack::MeanShift ms;
@@ -215,9 +216,9 @@ Perform mean shift clustering with custom settings of `radius` and
 to set the initial radius.
 
 ```c++
-// See https://datasets.mlpack.org/wave_energy_farm_100.csv.
 arma::mat dataset;
-mlpack::Load("wave_energy_farm_100.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/wave_energy_farm_100.csv", dataset,
+    mlpack::Fatal);
 
 // Create MeanShift object and set parameters.
 mlpack::MeanShift ms;
@@ -245,9 +246,8 @@ Perform mean shift clustering with no kernel (e.g. unit weighting of points in a
 centroid) on the cloud dataset.
 
 ```c++
-// See https://datasets.mlpack.org/cloud.csv.
 arma::mat dataset;
-mlpack::Load("cloud.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/cloud.csv", dataset, mlpack::Fatal);
 
 // Don't use a kernel for clustering.  This means all points within the radius
 // are weighted equally.  Use a custom radius of 25.
@@ -273,9 +273,8 @@ Perform mean shift clustering with the triangular kernel on the cloud dataset,
 using 32-bit floating point matrices to represent the data.
 
 ```c++
-// See https://datasets.mlpack.org/cloud.csv.
 arma::fmat dataset;
-mlpack::Load("cloud.csv", dataset, mlpack::Fatal);
+mlpack::Load("http://datasets.mlpack.org/cloud.csv", dataset, mlpack::Fatal);
 
 // Create the MeanShift object using a TriangularKernel.
 mlpack::TriangularKernel tk;

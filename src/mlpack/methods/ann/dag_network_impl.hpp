@@ -1144,8 +1144,9 @@ void DAGNetwork<
 
           case ADDITION:
           {
-            layerInputs[i - 1] = layerOutputs[sortedIndices[parents[0]]];
-            for (size_t j = 1; j < parents.size(); j++)
+            layerInputs[i - 1] = layerOutputs[sortedIndices[parents[0]]] +
+                layerOutputs[sortedIndices[parents[1]]];
+            for (size_t j = 2; j < parents.size(); j++)
             {
               const size_t parentIndex = sortedIndices[parents[j]];
               const MatType& parentOutput = layerOutputs[parentIndex];

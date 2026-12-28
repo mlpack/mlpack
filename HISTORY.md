@@ -4,6 +4,18 @@
 
 _????-??-??_
 
+ * Add `SEFR` classifier, a hyperparameter-free linear classifier with
+   linear-time and incremental training (#4251).
+
+## mlpack 4.9.0
+
+_2026-12-18_
+
+ * Improve forward pass performance for convolution and `BatchNorm` layers,
+   and reduce memory allocation. (#4293).
+
+ * Fix memory issue when loading images (#4290).
+
  * Add support for caching downloaded datasets to `Load()` (#4103).
 
  * Templetize Scalar methods to allow using float types (#4229).
@@ -17,8 +29,9 @@ _????-??-??_
 
  * Check that Julia models are trained when calling `predict()` (#4195).
 
- * Add `SEFR` classifier, a hyperparameter-free linear classifier with
-   linear-time and incremental training (#4251).
+ * Update `RangeSearch` API to match `NeighborSearch` API and use the
+   `TreeSearchStrategy` enum to control search behavior; old functions are
+   deprecated and will be removed in mlpack 5.0.0 (#4248).
 
 ## mlpack 4.8.0
 

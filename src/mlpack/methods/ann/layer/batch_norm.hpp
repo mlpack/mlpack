@@ -104,21 +104,21 @@ class BatchNorm : public Layer<MatType>
 
   virtual ~BatchNorm() { }
 
-  //! Clone the BatchNorm object. This handles polymorphism correctly.
+  // Clone the BatchNorm object. This handles polymorphism correctly.
   BatchNorm* Clone() const { return new BatchNorm(*this); }
 
-  //! Copy the other BatchNorm layer (but not weights).
+  // Copy the other BatchNorm layer (but not weights).
   BatchNorm(const BatchNorm& layer);
 
-  //! Take ownership of the members of the other BatchNorm layer (but not
-  //! weights).
+  // Take ownership of the members of the other BatchNorm layer (but not
+  // weights).
   BatchNorm(BatchNorm&& layer);
 
-  //! Copy the other BatchNorm layer (but not weights).
+  // Copy the other BatchNorm layer (but not weights).
   BatchNorm& operator=(const BatchNorm& layer);
 
-  //! Take ownership of the members of the other BatchNorm layer (but not
-  //! weights).
+  // Take ownership of the members of the other BatchNorm layer (but not
+  // weights).
   BatchNorm& operator=(BatchNorm&& layer);
 
   /**
@@ -166,49 +166,49 @@ class BatchNorm : public Layer<MatType>
    */
   void Gradient(const MatType& input, const MatType& error, MatType& gradient);
 
-  //! Get the parameters.
+  // Get the parameters.
   const MatType& Parameters() const { return weights; }
-  //! Modify the parameters.
+  // Modify the parameters.
   MatType& Parameters() { return weights; }
 
-  //! Get the gamma.
+  // Get the gamma.
   const MatType& Gamma() const { return gamma; }
-  //! Modify the gamma.
+  // Modify the gamma.
   MatType& Gamma() { return gamma; }
 
-  //! Get the beta.
+  // Get the beta.
   const MatType& Beta() const { return beta; }
-  //! Modify the beta.
+  // Modify the beta.
   MatType& Beta() { return beta; }
 
-  //! Get the mean over the training data.
+  // Get the mean over the training data.
   const MatType& TrainingMean() const { return runningMean; }
-  //! Modify the mean over the training data.
+  // Modify the mean over the training data.
   MatType& TrainingMean() { return runningMean; }
 
-  //! Get the variance over the training data.
+  // Get the variance over the training data.
   const MatType& TrainingVariance() const { return runningVariance; }
-  //! Modify the variance over the training data.
+  // Modify the variance over the training data.
   MatType& TrainingVariance() { return runningVariance; }
 
-  //! Get the number of input units / channels.
+  // Get the number of input units / channels.
   size_t InputSize() const { return inputUnits; }
 
-  //! Get the epsilon value.
+  // Get the epsilon value.
   const double &Epsilon() const { return eps; }
-  //! Modify the epsilon.
+  // Modify the epsilon.
   double& Epsilon() { return eps; }
 
-  //! Get the momentum value.
+  // Get the momentum value.
   double Momentum() const { return momentum; }
 
-  //! Get the average parameter.
+  // Get the average parameter.
   bool Average() const { return average; }
 
-  //! Get size of weights.
+  // Get size of weights.
   size_t WeightSize() const { return 2 * inputUnits; }
 
-  //! Compute the output dimensions of the layer given `InputDimensions()`.
+  // Compute the output dimensions of the layer given `InputDimensions()`.
   void ComputeOutputDimensions();
 
   /**
@@ -218,62 +218,66 @@ class BatchNorm : public Layer<MatType>
   void serialize(Archive& ar, const uint32_t /* version */);
 
  private:
-  //! Locally-stored minAxis along which BatchNorm will apply.
+  // Locally-stored minAxis along which BatchNorm will apply.
   size_t minAxis;
 
-  //! Locally-stored maxAxis along which BatchNorm will apply.
+  // Locally-stored maxAxis along which BatchNorm will apply.
   size_t maxAxis;
 
-  //! Locally-stored epsilon value.
+  // Locally-stored epsilon value.
   double eps;
 
-  //! If true use average else use momentum for computing running mean
-  //! and variance
+  // If true use average else use momentum for computing running mean
+  // and variance
   bool average;
 
-  //! Locally-stored value for momentum.
+  // Locally-stored value for momentum.
   double momentum;
 
-  //! Locally-stored scale parameter.
+  // Locally-stored scale parameter.
   MatType gamma;
 
-  //! Locally-stored shift parameter.
+  // Locally-stored shift parameter.
   MatType beta;
 
-  //! Locally-stored variance object.
+  // Locally-stored variance object.
   MatType variance;
 
-  //! Locally-stored parameters.
+  // Locally-stored parameters.
   MatType weights;
 
-  //! Locally-stored running mean/variance counter.
+  // Locally-stored running mean/variance counter.
   size_t count;
 
-  //! Locally-stored number of input dimensions that we are applying
-  //! batch normalization over.  (This is the product of this->inputDimensions
-  //! from index 0 to (minAxis - 1)).
+  // Locally-stored number of input dimensions that we are applying
+  // batch normalization over.  (This is the product of this->inputDimensions
+  // from index 0 to (minAxis - 1)).
   size_t inputDimension;
 
-  //! Locally-stored number of input units.  (This is the product of all
-  //! dimensions between minAxis and maxAxis, inclusive.)
+  // Locally-stored number of input units.  (This is the product of all
+  // dimensions between minAxis and maxAxis, inclusive.)
   size_t inputUnits;
 
-  //! Locally-stored number of higher dimension we are not applying
-  //! batch normalization to.  This is the product of this->inputDimensions
-  //! for all dimensions greater than or equal to maxAxis.
+  // Locally-stored number of higher dimension we are not applying
+  // batch normalization to.  This is the product of this->inputDimensions
+  // for all dimensions greater than or equal to maxAxis.
   size_t higherDimension;
 
-  //! Locally-stored mean object.
+  // Locally-stored mean object.
   MatType runningMean;
 
-  //! Locally-stored variance object.
+  // Locally-stored variance object.
   MatType runningVariance;
 
-  //! Locally-stored normalized input.
+  // Locally-stored normalized input.
   CubeType normalized;
 
-  //! Locally-stored zero mean input.
+  // Locally-stored zero mean input.
   CubeType inputMean;
+
+  // Locally-stored scale and shift used at inference.
+  MatType scale;
+  MatType shift;
 }; // class BatchNorm
 
 } // namespace mlpack

@@ -109,6 +109,7 @@ TEST_CASE("LoadPNGImageTestNoFormat", "[ImageLoadTest]")
   REQUIRE(Load("test_image.png", matrix, Fatal) == true);
 }
 
+
 /**
  * Test when loading an image with the wrong data options
  */
@@ -476,6 +477,8 @@ TEMPLATE_TEST_CASE("ResizeCropUpscaleTest", "[ImageTest]", uint8_t,
   REQUIRE(image.n_elem == opts.Height() * opts.Width() * opts.Channels());
 }
 
+#endif
+
 /**
  * Test that groups channels from interleaved channels.
  */
@@ -632,6 +635,8 @@ TEST_CASE("InterleaveChannelsOnePixel", "[ImageTest]")
   CheckMatrices(newLayout, expectedImage);
 }
 
+#ifndef MLPACK_DISABLE_STB
+
 /**
  * Test Letterbox returns image correctly sized.
  */
@@ -724,6 +729,8 @@ TEST_CASE("LetterboxImagesRectangularOutput", "[ImageTest]")
   REQUIRE(image.at(image.n_rows - 1, 1) == fillValue);
   REQUIRE(image.at(image.n_rows - 1, 2) == fillValue);
 }
+
+#endif
 
 TEST_CASE("BoundingBoxImageIncorrectDimensions", "[ImageTest]")
 {
@@ -905,4 +912,3 @@ TEST_CASE("BoundingBoxImageOutOfBoundsBottomLeftCorner", "[ImageTest]")
   CheckMatrices(image, expectedOutput);
 }
 
-#endif

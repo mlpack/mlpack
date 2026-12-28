@@ -143,6 +143,25 @@ TEST_CASE("ValidConvolution3DTest", "[ConvolutionTest][tiny]")
 }
 
 /**
+ * Test that im2col gives the same result as the naive convolution for a 1x1
+ * filter with stride 1.
+ */
+TEST_CASE("Im2Col1x1ConvolutionTest", "[ConvolutionTest][tiny]")
+{
+  arma::cube input(7, 5, 3, arma::fill::randu);
+  arma::cube filter(1, 1, 3 * 4, arma::fill::randn);
+
+  arma::cube validOutput, fullOutput;
+  NaiveConvolution<ValidConvolution>::Convolution(input, filter, validOutput);
+  NaiveConvolution<FullConvolution>::Convolution(input, filter, fullOutput);
+
+  Convolution3DMethodTest<Im2ColConvolution<ValidConvolution> >(input, filter,
+      validOutput);
+  Convolution3DMethodTest<Im2ColConvolution<FullConvolution> >(input, filter,
+      fullOutput);
+}
+
+/**
  * Test the convolution (full) methods using 3rd order tensors.
  */
 TEST_CASE("FullConvolution3DTest", "[ConvolutionTest][tiny]")
@@ -552,6 +571,8 @@ TEST_CASE("DilationAndStrideConvolutionTest", "[ConvolutionTest]")
       filterCube, outputCube, 2, 2, 2, 2);
 }
 
+#ifndef MLPACK_DISABLE_STB
+
 // Test that the Convolution layer processes an image correctly when stride
 // is unequal.
 TEMPLATE_TEST_CASE("UnequalStrideImageTest", "[ConvolutionTest]",
@@ -663,3 +684,5 @@ TEMPLATE_TEST_CASE("UnequalDilationImageTest", "[ConvolutionTest]",
   // Check that the images are similar.
   CheckMatrices(output, convOutput);
 }
+
+#endif

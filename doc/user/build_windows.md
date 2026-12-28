@@ -151,7 +151,7 @@ manually download ensmallen from http://ensmallen.org/ and extract it to
 - Once CMake configuration has successfully finished, open
   `C:\mlpack\mlpack\build\mlpack.sln`
 - Build > Build Solution (this may be by default in Debug mode)
-- Once it has sucessfully finished, you will find the library files you need in:
+- Once it has successfully finished, you will find the library files you need in:
   `C:\mlpack\mlpack\build\Debug` (or `C:\mlpack\mlpack\build\Release` if you
   changed to Release mode)
 

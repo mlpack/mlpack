@@ -1029,7 +1029,7 @@ must implement the following class signature:
 ```
 //
 // A RuleType that can be used with a SingleTreeTraverser or DualTreeTraverser.
-// In the example code below, `TreeType` refers to the type fo tree being used.
+// In the example code below, `TreeType` refers to the type of tree being used.
 // This could be hard-coded to a specific tree type, or could be a template
 // parameter to the `Rules` class, or could be a template parameter to the
 // functions themselves---any of these three options will work with mlpack's

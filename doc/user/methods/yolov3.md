@@ -318,7 +318,7 @@ mlpack::Load(inputFiles, inputImages, opts);
 
 // Step 3: Preprocess each `inputImages`, detect bounding boxes and
 // draw them onto each `outputImages`.
-// Each column is a seperate image.
+// Each column is a separate image.
 model.Predict(inputImages, opts, outputImages, true);
 
 // Step 4: Save each image.

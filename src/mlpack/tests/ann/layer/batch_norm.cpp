@@ -126,6 +126,46 @@ TEST_CASE("BatchNormTest", "[ANNLayerTest][tiny]")
 }
 
 /**
+ * Check the BatchNorm forward pass at inference on a 3-dimensional input with
+ * a batch, against the formula computed element by element.
+ */
+TEST_CASE("BatchNormInferenceTest", "[ANNLayerTest][tiny]")
+{
+  BatchNorm layer(2, 2, 1e-5);
+  layer.InputDimensions() = std::vector<size_t>({ 4, 3, 5 });
+  layer.ComputeOutputDimensions();
+  arma::mat weights(layer.WeightSize(), 1);
+  layer.CustomInitialize(weights, layer.WeightSize());
+  layer.SetWeights(weights);
+
+  layer.Gamma().randn();
+  layer.Beta().randn();
+  layer.TrainingMean().randn();
+  layer.TrainingVariance().randu();
+  layer.TrainingVariance() += 0.5;
+  layer.Training() = false;
+
+  arma::mat input(60, 3, arma::fill::randn);
+  arma::mat output(60, 3);
+  layer.Forward(input, output);
+
+  for (size_t s = 0; s < input.n_cols; ++s)
+  {
+    for (size_t c = 0; c < 5; ++c)
+    {
+      for (size_t r = 0; r < 12; ++r)
+      {
+        size_t i = c * 12 + r;
+        double expected = (input(i, s) - layer.TrainingMean()(c)) /
+            std::sqrt(layer.TrainingVariance()(c) + 1e-5) * layer.Gamma()(c) +
+            layer.Beta()(c);
+        REQUIRE(output(i, s) == Approx(expected).epsilon(1e-10));
+      }
+    }
+  }
+}
+
+/**
  * BatchNorm layer numerical gradient test.
  */
 TEST_CASE("GradientBatchNormTest", "[ANNLayerTest]")
