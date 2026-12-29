@@ -16,6 +16,8 @@
 #include "load_arff.hpp"
 #include "string_algorithms.hpp"
 #include "is_naninf.hpp"
+#include <string_view>
+#include <unordered_set>
 
 namespace mlpack {
 
@@ -204,14 +206,20 @@ bool LoadARFF(const std::string& filename,
       info.Type(i) = Datatype::numeric;
   }
 
+  // Validate against this header even if the caller reuses a mapper.  The
+  // strings in categoryStrings stay in place for the rest of this load.
+  std::map<size_t, std::unordered_set<std::string_view>> allowed;
   // Make sure all strings are mapped, if we have any.
   using IteratorType =
       std::map<size_t, std::vector<std::string>>::const_iterator;
   for (IteratorType it = categoryStrings.begin(); it != categoryStrings.end();
       ++it)
   {
+    auto& labels = allowed[it->first];
+    labels.reserve(it->second.size());
     for (const std::string& str : (*it).second)
     {
+      labels.insert(str);
       info.template MapString<eT>(str, (*it).first);
     }
   }
@@ -291,13 +299,9 @@ bool LoadARFF(const std::string& filename,
         // Strip spaces before mapping.
         std::string token = *it;
         Trim(token);
-        const size_t currentNumMappings = info.NumMappings(col);
-        const eT result = info.template MapString<eT>(token, col);
-
-        // If the set of categories was pre-specified, then we must crash if
-        // this was not one of those categories.
-        if (categoryStrings.count(col) > 0 &&
-            currentNumMappings < info.NumMappings(col))
+        // MapString() registers unknown labels, so check membership first.
+        const auto labels = allowed.find(col);
+        if (labels != allowed.end() && labels->second.count(token) == 0)
         {
           std::stringstream error;
           error << "Parse error at line " << (headerLines + row) << " token "
@@ -313,6 +317,8 @@ bool LoadARFF(const std::string& filename,
             Log::Warn << error.str() << std::endl;
           return false;
         }
+
+        const eT result = info.template MapString<eT>(token, col);
 
         // Set the value of the matrix depending on whether or not we are
         // transposing.

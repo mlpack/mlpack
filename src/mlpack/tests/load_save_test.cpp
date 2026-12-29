@@ -2649,6 +2649,36 @@ TEST_CASE("ARFFBlankLinesAndCommentsTest", "[LoadSaveTest][tiny]")
   remove("test.arff");
 }
 
+// An invalid label must not become valid when reusing the same mapper.
+TEST_CASE("ARFFNominalRetryTest", "[LoadSaveTest][tiny]")
+{
+  for (const bool transpose : { false, true })
+  {
+    arma::mat dataset;
+    DatasetInfo info;
+    const auto writeRow = [](const string& value)
+    {
+      ofstream f("retry.arff");
+      f << "@relation test\n@attribute label {x,y}\n@data\n" << value;
+    };
+
+    writeRow("z");
+    CHECK_FALSE(LoadARFF("retry.arff", dataset, info, false, transpose));
+    CHECK(info.NumMappings(0) == 2);
+    CHECK_FALSE(LoadARFF("retry.arff", dataset, info, false, transpose));
+
+    writeRow("y");
+    REQUIRE(LoadARFF("retry.arff", dataset, info, false, transpose));
+    REQUIRE(info.UnmapString(size_t(dataset(0, 0)), 0) == "y");
+
+    // A mapping from another file does not extend this file's header.
+    info.MapString<double>("z", 0);
+    writeRow("z");
+    REQUIRE_THROWS(LoadARFF("retry.arff", dataset, info, true, transpose));
+  }
+  remove("retry.arff");
+}
+
 /**
  * Ensure that ARFF files with or without a trailing newline can be loaded correctly.
  */
