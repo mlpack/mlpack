@@ -15,6 +15,7 @@
 
 // In case it has not been included yet.
 #include "hrectbound.hpp"
+#include<climits>
 
 #include <mlpack/core/util/log.hpp>
 
@@ -221,6 +222,12 @@ inline ElemType HRectBound<DistanceType, ElemType>::MinDistance(
       ElemType dist = (lower + std::fabs(lower)) + (higher + std::fabs(higher));
       sum += dist * dist;
     }
+    else if (DistanceType::Power == INT_MAX)
+{
+  const ElemType v = (lower + std::fabs(lower)) + (higher + std::fabs(higher));
+  if (v > sum)
+    sum = v;
+}
     else
     {
       sum += std::pow((lower + std::fabs(lower)) + (higher + std::fabs(higher)),
@@ -232,6 +239,7 @@ inline ElemType HRectBound<DistanceType, ElemType>::MinDistance(
   // to be); then cancel out the constant of 2 (which may have been squared now)
   // that was introduced earlier.  The compiler should optimize out the if
   // statement entirely.
+  
   if (DistanceType::Power == 1)
     return sum * 0.5;
   else if (DistanceType::Power == 2)
@@ -241,6 +249,8 @@ inline ElemType HRectBound<DistanceType, ElemType>::MinDistance(
     else
       return sum * 0.25;
   }
+  else if (DistanceType::Power == INT_MAX)
+  return sum / 2.0;
   else
   {
     if (DistanceType::TakeRoot)
@@ -281,6 +291,12 @@ ElemType HRectBound<DistanceType, ElemType>::MinDistance(
       ElemType dist = (lower + std::fabs(lower)) + (higher + std::fabs(higher));
       sum += dist * dist;
     }
+    else if (DistanceType::Power == INT_MAX)
+{
+      const ElemType v = (lower + std::fabs(lower)) + (higher + std::fabs(higher));
+       if (v > sum)
+       sum = v;
+}
     else
     {
       sum += std::pow((lower + std::fabs(lower)) + (higher + std::fabs(higher)),
@@ -302,6 +318,8 @@ ElemType HRectBound<DistanceType, ElemType>::MinDistance(
     else
       return sum * 0.25;
   }
+  else if (DistanceType::Power == INT_MAX)
+      return sum / 2.0;
   else
   {
     if (DistanceType::TakeRoot)
@@ -335,6 +353,12 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       sum += v; // v is non-negative.
     else if (DistanceType::Power == 2)
       sum += v * v;
+    else if (DistanceType::Power == INT_MAX)
+{
+      if (v > sum)
+          sum = v;
+}
+    
     else
       sum += std::pow(v, (ElemType) DistanceType::Power);
   }
@@ -346,6 +370,8 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       return sum;
     else if (DistanceType::Power == 2)
       return (ElemType) std::sqrt(sum);
+    else if (DistanceType::Power == INT_MAX)
+  return sum;
     else
       return (ElemType) std::pow((double) sum, 1.0 /
           (double) DistanceType::Power);
@@ -377,6 +403,11 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       sum += v; // v is non-negative.
     else if (DistanceType::Power == 2)
       sum += v * v;
+    else if (DistanceType::Power == INT_MAX)
+{
+      if (v > sum)
+       sum = v;
+}
     else
       sum += std::pow(v, (ElemType) DistanceType::Power);
   }
@@ -388,6 +419,8 @@ inline ElemType HRectBound<DistanceType, ElemType>::MaxDistance(
       return sum;
     else if (DistanceType::Power == 2)
       return (ElemType) std::sqrt(sum);
+    else if (DistanceType::Power == INT_MAX)
+      return sum;
     else
       return (ElemType) std::pow((double) sum, 1.0 /
           (double) DistanceType::Power);
@@ -437,6 +470,13 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
       loSum += vLo * vLo;
       hiSum += vHi * vHi;
     }
+    else if (DistanceType::Power == INT_MAX)
+{
+  if (vLo > loSum)
+    loSum = vLo;
+  if (vHi > hiSum)
+    hiSum = vHi;
+}
     else
     {
       loSum += std::pow(vLo, (ElemType) DistanceType::Power);
@@ -451,6 +491,8 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
     else if (DistanceType::Power == 2)
       return RangeType<ElemType>((ElemType) std::sqrt(loSum),
                                        (ElemType) std::sqrt(hiSum));
+    else if (DistanceType::Power == INT_MAX)
+  return RangeType<ElemType>(loSum, hiSum);
     else
     {
       return RangeType<ElemType>(
@@ -517,6 +559,13 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
       loSum += vLo * vLo;
       hiSum += vHi * vHi;
     }
+    else if (DistanceType::Power == INT_MAX)
+{
+  if (vLo > loSum)
+    loSum = vLo;
+  if (vHi > hiSum)
+    hiSum = vHi;
+}
     else
     {
       loSum += std::pow(vLo, (ElemType) DistanceType::Power);
@@ -531,6 +580,8 @@ HRectBound<DistanceType, ElemType>::RangeDistance(
     else if (DistanceType::Power == 2)
       return RangeType<ElemType>((ElemType) std::sqrt(loSum),
                                  (ElemType) std::sqrt(hiSum));
+    else if (DistanceType::Power == INT_MAX)
+  return RangeType<ElemType>(loSum, hiSum);
     else
     {
       return RangeType<ElemType>(
@@ -702,14 +753,25 @@ template<typename DistanceType, typename ElemType>
 inline ElemType HRectBound<DistanceType, ElemType>::Diameter() const
 {
   ElemType d = 0;
+if (DistanceType::Power == INT_MAX)
+{
   for (size_t i = 0; i < dim; ++i)
-    d += std::pow(bounds[i].Hi() - bounds[i].Lo(),
-        (ElemType) DistanceType::Power);
+  {
+    const ElemType diff = bounds[i].Hi() - bounds[i].Lo();
+    if (diff > d)
+      d = diff;
+  }
+  return d;
+}
 
-  if (DistanceType::TakeRoot)
-    return (ElemType) std::pow((double) d, 1.0 / (double) DistanceType::Power);
-  else
-    return d;
+for (size_t i = 0; i < dim; ++i)
+  d += std::pow(bounds[i].Hi() - bounds[i].Lo(),
+      (ElemType) DistanceType::Power);
+
+if (DistanceType::TakeRoot)
+  return (ElemType) std::pow((double) d, 1.0 / (double) DistanceType::Power);
+else
+  return d;
 }
 
 //! Serialize the bound object.
@@ -725,6 +787,7 @@ void HRectBound<DistanceType, ElemType>::serialize(
   ar(CEREAL_NVP(distance));
 }
 
-} // namespace mlpack
+}
+ // namespace mlpack
 
 #endif // MLPACK_CORE_TREE_HRECTBOUND_IMPL_HPP

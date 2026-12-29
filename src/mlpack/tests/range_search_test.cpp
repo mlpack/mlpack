@@ -1748,6 +1748,7 @@ TEST_CASE("RangeSearchPrebuiltTree", "[RangeSearchTest]")
       REQUIRE(distances[i][j] == Approx(distances2[i][j]).epsilon(1e-7));
     }
   }
+ 
 
   // Now check that when we set sameSet = false, we get the same results as if
   // we specified a separate query set.
@@ -1772,4 +1773,22 @@ TEST_CASE("RangeSearchPrebuiltTree", "[RangeSearchTest]")
       REQUIRE(distances[i][j] == Approx(distances2[i][j]).epsilon(1e-7));
     }
   }
+}
+ TEST_CASE("RangeSearchChebyshevDistanceTest", "[RangeSearchTest]")
+{
+  // Points with coordinate differences > 1.0 so pow(diff, INT_MAX) would overflow.
+  arma::mat data = {
+    { 0.0, 2.0, 5.0, 1.5 },
+    { 0.0, 0.5, 1.0, 2.0 }
+  };
+
+  RangeSearch<ChebyshevDistance> rs(data);
+  std::vector<std::vector<size_t>> neighbors;
+  std::vector<std::vector<double>> distances;
+
+  // Search range [0, 2.5]: point 0 should match point 1 (dist 2.0) and 3 (dist 2.0).
+  rs.Search(Range(0.0, 2.5), neighbors, distances);
+
+  REQUIRE(neighbors[0].size() == 2);
+  REQUIRE(distances[0].size() == 2);
 }
