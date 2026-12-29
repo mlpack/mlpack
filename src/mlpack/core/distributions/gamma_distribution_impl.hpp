@@ -171,28 +171,8 @@ inline void GammaDistribution<MatType>::Probability(
     const MatType& observations,
     VecType& probabilities) const
 {
-  size_t numObs = observations.n_cols;
-
-  // Set all equal to 1 (multiplication neutral).
-  probabilities.ones(numObs);
-
-  // Compute denominator only once for each dimension.
-  VecType denominators(alpha.n_elem);
-  for (size_t d = 0; d < alpha.n_elem; ++d)
-    denominators(d) = std::tgamma(alpha(d)) * std::pow(beta(d), alpha(d));
-
-  // Compute probability of each observation.
-  for (size_t i = 0; i < numObs; ++i)
-  {
-    for (size_t d = 0; d < observations.n_rows; ++d)
-    {
-      // Compute probability using Multiplication Law.
-      ElemType factor = std::exp(-observations(d, i) / beta(d));
-      ElemType numerator = std::pow(observations(d, i), alpha(d) - 1);
-
-      probabilities(i) *= factor * numerator / denominators(d);
-    }
-  }
+  LogProbability(observations, probabilities);
+  probabilities = exp(probabilities);
 }
 
 // Return the probability of the given observation.
@@ -200,11 +180,7 @@ template<typename MatType>
 inline typename GammaDistribution<MatType>::ElemType
 GammaDistribution<MatType>::Probability(const VecType& x) const
 {
-  ElemType prob = 1.0;
-  for (size_t d = 0; d < Dimensionality(); ++d)
-    prob *= Probability(x[d], d);
-
-  return prob;
+  return std::exp(LogProbability(x));
 }
 
 // Returns the probability of one observation (x) for one of the Gamma's
@@ -213,8 +189,7 @@ template<typename MatType>
 inline typename GammaDistribution<MatType>::ElemType
 GammaDistribution<MatType>::Probability(ElemType x, size_t dim) const
 {
-  return std::pow(x, alpha(dim) - 1) * std::exp(-x / beta(dim)) /
-      (std::tgamma(alpha(dim)) * std::pow(beta(dim), alpha(dim)));
+  return std::exp(LogProbability(x, dim));
 }
 
 // Returns the log probability of the provided observations.
@@ -228,22 +203,18 @@ inline void GammaDistribution<MatType>::LogProbability(
   // Set all equal to 0 (addition neutral).
   logProbabilities.zeros(numObs);
 
-  // Compute denominator only once for each dimension.
-  VecType denominators(alpha.n_elem);
+  // Compute the log of the denominator only once for each dimension.
+  VecType logDenominators(alpha.n_elem);
   for (size_t d = 0; d < alpha.n_elem; ++d)
-    denominators(d) = std::tgamma(alpha(d)) * std::pow(beta(d), alpha(d));
+    logDenominators(d) = LogDenominator(d);
 
-  // Compute probability of each observation.
+  // Compute log probability of each observation.
   for (size_t i = 0; i < numObs; ++i)
   {
     for (size_t d = 0; d < observations.n_rows; ++d)
     {
-      // Compute probability using Multiplication Law and Logarithm addition
-      // property.
-      ElemType factor = std::exp(-observations(d, i) / beta(d));
-      ElemType numerator = std::pow(observations(d, i), alpha(d) - 1);
-
-      logProbabilities(i) += std::log(numerator * factor / denominators(d));
+      logProbabilities(i) += LogNumerator(observations(d, i), d) -
+          logDenominators(d);
     }
   }
 }
@@ -265,8 +236,34 @@ template<typename MatType>
 inline typename GammaDistribution<MatType>::ElemType
 GammaDistribution<MatType>::LogProbability(ElemType x, size_t dim) const
 {
-  return std::log(std::pow(x, alpha(dim) - 1) * std::exp(-x / beta(dim)) /
-      (std::tgamma(alpha(dim)) * std::pow(beta(dim), alpha(dim))));
+  return LogNumerator(x, dim) - LogDenominator(dim);
+}
+
+// Returns the log of x^(alpha - 1) * e^(-x / beta) for the given dimension.
+template<typename MatType>
+inline typename GammaDistribution<MatType>::ElemType
+GammaDistribution<MatType>::LogNumerator(ElemType x, const size_t dim) const
+{
+  // When alpha is 1 the power term is always 1, but computing its logarithm
+  // would give 0 * log(0) = NaN for x = 0.
+  if (alpha(dim) == ElemType(1))
+    return -x / beta(dim);
+
+  return (alpha(dim) - 1) * std::log(x) - x / beta(dim);
+}
+
+// Returns the log of Gamma(alpha) * beta^alpha for the given dimension.
+template<typename MatType>
+inline typename GammaDistribution<MatType>::ElemType
+GammaDistribution<MatType>::LogDenominator(const size_t dim) const
+{
+  // An untrained distribution has alpha = beta = 0.  Gamma(0) is infinite and
+  // beta^0 is 1, but computing the logarithm of beta^0 would give
+  // 0 * log(0) = NaN.
+  if (alpha(dim) == ElemType(0))
+    return std::numeric_limits<ElemType>::infinity();
+
+  return std::lgamma(alpha(dim)) + alpha(dim) * std::log(beta(dim));
 }
 
 // Returns a gamma-random d-dimensional vector.

@@ -238,6 +238,29 @@ class GammaDistribution
   VecType beta;
 
   /**
+   * Return the logarithm of the part of the density that depends on x,
+   *
+   * \f[
+   * \log(x^{(\alpha - 1)} e^{-\frac{x}{\beta}})
+   * \f]
+   *
+   * @param x The 1-dimensional observation.
+   * @param dim The dimension for which to calculate the value.
+   */
+  ElemType LogNumerator(ElemType x, const size_t dim) const;
+
+  /**
+   * Return the logarithm of the part of the density that does not depend on x,
+   *
+   * \f[
+   * \log(\Gamma(\alpha) \beta^{\alpha})
+   * \f]
+   *
+   * @param dim The dimension for which to calculate the value.
+   */
+  ElemType LogDenominator(const size_t dim) const;
+
+  /**
    * This is a small function that returns true if the update of alpha is
    * smaller than the tolerance ratio.
    *

@@ -1259,6 +1259,79 @@ TEMPLATE_TEST_CASE("GammaDistributionLogProbabilityTest", "[DistributionTest]",
 }
 
 /**
+ * Check that Probability() and LogProbability() give the right values when
+ * Gamma(alpha), beta^alpha or e^(-x / beta) overflow or underflow the element
+ * type.  The expected values were computed with scipy.stats.gamma.
+ */
+TEMPLATE_TEST_CASE("GammaDistributionExtremeProbabilityTest",
+    "[DistributionTest]", float, double)
+{
+  using ElemType = TestType;
+  using VecType = arma::Col<ElemType>;
+  using MatType = arma::Mat<ElemType>;
+
+  // Dimension 0 has a large shape, dimension 1 is evaluated far in the tail,
+  // and dimension 2 is an exponential distribution evaluated at 0.
+  const VecType alpha("200 2 1"), beta("0.025 1 2");
+  const VecType x("5 800 0");
+  const VecType logProbs("0.1203656 -793.3153883 -0.6931472");
+  const VecType probs("1.1279091 0 0.5");
+
+  GammaDistribution<MatType> d(alpha, beta);
+
+  for (size_t i = 0; i < 3; ++i)
+  {
+    REQUIRE(d.LogProbability(x[i], i) ==
+        Approx(logProbs[i]).epsilon(1e-6).margin(1e-3));
+    REQUIRE(d.Probability(x[i], i) == Approx(probs[i]).margin(1e-3));
+  }
+
+  // The overload for a single point sums over the dimensions, and the overload
+  // for many points must agree with it.
+  const ElemType logProb = d.LogProbability(x);
+  REQUIRE(logProb == Approx(accu(logProbs)).epsilon(1e-5));
+
+  VecType matLogProbs, matProbs;
+  d.LogProbability(MatType(repmat(x, 1, 2)), matLogProbs);
+  REQUIRE(matLogProbs.n_elem == 2);
+  REQUIRE(matLogProbs[0] == Approx(logProb).epsilon(1e-5));
+  REQUIRE(matLogProbs[1] == Approx(logProb).epsilon(1e-5));
+
+  // Check the matrix overload of Probability() on the large shape alone, since
+  // the probability of the full point underflows.
+  GammaDistribution<MatType> d2(alpha.subvec(0, 0), beta.subvec(0, 0));
+  d2.Probability(MatType("5 5"), matProbs);
+  REQUIRE(matProbs.n_elem == 2);
+  REQUIRE(matProbs[0] == Approx(probs[0]).margin(1e-3));
+  REQUIRE(matProbs[1] == Approx(probs[0]).margin(1e-3));
+}
+
+/**
+ * Check that an untrained distribution (alpha = beta = 0) gives a probability
+ * of 0 and not NaN.  An HMM state with no observations keeps such a
+ * distribution after training.
+ */
+TEMPLATE_TEST_CASE("GammaDistributionUntrainedProbabilityTest",
+    "[DistributionTest]", float, double)
+{
+  using ElemType = TestType;
+  using VecType = arma::Col<ElemType>;
+  using MatType = arma::Mat<ElemType>;
+
+  GammaDistribution<MatType> d(1);
+  const ElemType inf = std::numeric_limits<ElemType>::infinity();
+
+  REQUIRE(d.Probability(ElemType(2), 0) == 0);
+  REQUIRE(d.LogProbability(ElemType(2), 0) == -inf);
+
+  VecType probs, logProbs;
+  d.Probability(MatType("2 3"), probs);
+  d.LogProbability(MatType("2 3"), logProbs);
+  REQUIRE(all(probs == 0));
+  REQUIRE(all(logProbs == -inf));
+}
+
+/**
  * Discrete Distribution serialization test.
  */
 TEMPLATE_TEST_CASE("DiscreteDistributionTest", "[DistributionTest]",
