@@ -286,6 +286,15 @@ TEST_CASE("LINFMetricTest", "[DistanceTest]")
 
   REQUIRE((double) arma::as_scalar(arma::max(arma::abs(a2 - b2))) ==
       Approx(lMetric.Evaluate(a2, b2)).epsilon(1e-7));
+
+  // Make sure it works when TakeRoot is set to true, too.
+  LMetric<INT_MAX, true> lMetric2;
+
+  REQUIRE((double) arma::as_scalar(arma::max(arma::abs(a1 - b1))) ==
+      Approx(lMetric2.Evaluate(a1, b1)).epsilon(1e-7));
+
+  REQUIRE((double) arma::as_scalar(arma::max(arma::abs(a2 - b2))) ==
+      Approx(lMetric2.Evaluate(a2, b2)).epsilon(1e-7));
 }
 
 /**

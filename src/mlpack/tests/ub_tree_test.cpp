@@ -135,9 +135,12 @@ void CheckBound(const TreeType& tree)
   }
 }
 
-TEST_CASE("UBTreeBoundTest", "[UBTreeTest]")
+TEMPLATE_TEST_CASE("UBTreeBoundTest", "[UBTreeTest]", ManhattanDistance,
+    EuclideanDistance, ChebyshevDistance)
 {
-  using TreeType = UBTree<EuclideanDistance, EmptyStatistic, arma::mat>;
+  typedef TestType DistanceType;
+
+  using TreeType = UBTree<DistanceType, EmptyStatistic, arma::mat>;
   arma::mat dataset(8, 1000);
 
   dataset.randu();
@@ -235,21 +238,27 @@ void CheckDistance(TreeType& tree, TreeType* node = NULL)
   }
 }
 
-TEST_CASE("UBTreeDistanceTest", "[UBTreeTest]")
+TEMPLATE_TEST_CASE("UBTreeDistanceTest", "[UBTreeTest]", ManhattanDistance,
+    EuclideanDistance, ChebyshevDistance)
 {
-  using TreeType = UBTree<EuclideanDistance, EmptyStatistic, arma::mat>;
+  typedef TestType DistanceType;
+
+  using TreeType = UBTree<DistanceType, EmptyStatistic, arma::mat>;
   arma::mat dataset(8, 200);
 
   dataset.randu();
 
   TreeType tree(dataset);
-  CheckDistance<TreeType, EuclideanDistance>(tree);
+  CheckDistance<TreeType, DistanceType>(tree);
 }
 
 
-TEST_CASE("UBTreeTest", "[UBTreeTest]")
+TEMPLATE_TEST_CASE("UBTreeTest", "[UBTreeTest]", ManhattanDistance,
+    EuclideanDistance, ChebyshevDistance)
 {
-  using TreeType = UBTree<EuclideanDistance, EmptyStatistic, arma::mat>;
+  typedef TestType DistanceType;
+
+  using TreeType = UBTree<DistanceType, EmptyStatistic, arma::mat>;
 
   size_t maxRuns = 10; // Ten total tests.
   size_t pointIncrements = 1000; // Range is from 2000 points to 11000.

@@ -4,6 +4,8 @@
 
 _????-??-??_
 
+ * Fix incorrect range search and neighbor search results with Chebyshev
+   distance when trees with `HRectBound` or `CellBound` are used (#4315).
 
 ## mlpack 4.9.0
 

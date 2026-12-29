@@ -12,7 +12,7 @@ These all implement the [same API](../../developer/kernels.md), providing one
  * [`EpanechnikovKernel`](#epanechnikovkernel): Epanechnikov kernel (parabolic),
    with zero tails
  * [`HyperbolicTangentKernel`](#hyperbolictangentkernel): hyperbolic tangent
-   kernel (not positive definite)
+   kernel (not positive semidefinite)
  * [`LaplacianKernel`](#laplaciankernel): Laplacian kernel/exponential kernel
  * [`LinearKernel`](#linearkernel): linear (dot-product) kernel
  * [`PolynomialKernel`](#polynomialkernel): arbitrary-power polynomial kernel
@@ -346,11 +346,12 @@ which is defined by the following equation:
 `f(x1, x2) = tanh(s * (x1^T x2) + t)`
 where `s` is the scale parameter and `t` is the offset parameter.
 
-The hyperbolic tangent kernel is *not a positive definite Mercer kernel* and
+The hyperbolic tangent kernel is *not a positive semidefinite Mercer kernel* and
 thus does not satisfy the theoretical requirements of many kernel methods.  See
-[this discussion](https://stats.stackexchange.com/questions/199620/on-the-properties-of-hyperbolic-tangent-kernel)
-for more details.  In practice, for many kernel methods, it may still provide
-compelling results despite this theoretical limitation.
+[this paper](https://www.csie.ntu.edu.tw/~cjlin/papers/tanh.pdf) for a deeper
+discussion of the use of non-positive-semidefinite kernels in kernel methods.
+In practice, for many kernel methods, it may still provide compelling results
+despite this theoretical limitation.
 
 ### Constructors and properties
 

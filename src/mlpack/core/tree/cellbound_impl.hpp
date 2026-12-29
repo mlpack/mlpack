@@ -497,18 +497,16 @@ inline ElemType CellBound<DistanceType, ElemType>::MinDistance(
       // each's absolute value to itself and then sum those two, our
       // result is the non negative half of the equation times two;
       // then we raise to power Power.
+      const ElemType dist =
+          lower + std::fabs(lower) + higher + std::fabs(higher);
       if (DistanceType::Power == 1)
-        sum += lower + std::fabs(lower) + higher + std::fabs(higher);
+        sum += dist;
       else if (DistanceType::Power == 2)
-      {
-        ElemType dist = lower + std::fabs(lower) + higher + std::fabs(higher);
         sum += dist * dist;
-      }
+      else if (DistanceType::Power == INT_MAX)
+        sum = std::max(sum, dist);
       else
-      {
-        sum += std::pow((lower + std::fabs(lower)) +
-            (higher + std::fabs(higher)), (ElemType) DistanceType::Power);
-      }
+        sum += std::pow(dist, (ElemType) DistanceType::Power);
 
       if (sum >= minSum)
         break;
@@ -530,6 +528,10 @@ inline ElemType CellBound<DistanceType, ElemType>::MinDistance(
       return (ElemType) std::sqrt(minSum) * 0.5;
     else
       return minSum * 0.25;
+  }
+  else if (DistanceType::Power == INT_MAX)
+  {
+    return minSum * 0.5;
   }
   else
   {
@@ -567,18 +569,16 @@ ElemType CellBound<DistanceType, ElemType>::MinDistance(const CellBound& other)
         //   (x * 2)^2 / 4 = x^2
 
         // The compiler should optimize out this if statement entirely.
+        const ElemType dist =
+            (lower + std::fabs(lower)) + (higher + std::fabs(higher));
         if (DistanceType::Power == 1)
-          sum += (lower + std::fabs(lower)) + (higher + std::fabs(higher));
+          sum += dist;
         else if (DistanceType::Power == 2)
-        {
-          ElemType dist = lower + std::fabs(lower) + higher + std::fabs(higher);
           sum += dist * dist;
-        }
+        else if (DistanceType::Power == INT_MAX)
+          sum = std::max(sum, dist);
         else
-        {
-          sum += std::pow((lower + std::fabs(lower)) +
-              (higher + std::fabs(higher)), (ElemType) DistanceType::Power);
-        }
+          sum += std::pow(dist, (ElemType) DistanceType::Power);
 
         if (sum >= minSum)
           break;
@@ -598,6 +598,8 @@ ElemType CellBound<DistanceType, ElemType>::MinDistance(const CellBound& other)
     else
       return minSum * 0.25;
   }
+  else if (DistanceType::Power == INT_MAX)
+    return minSum * 0.5;
   else
   {
     if (DistanceType::TakeRoot)
@@ -626,13 +628,15 @@ inline ElemType CellBound<DistanceType, ElemType>::MaxDistance(
     ElemType sum = 0;
     for (size_t d = 0; d < dim; d++)
     {
-      ElemType v = std::max(fabs(point[d] - loBound(d, i)),
+      const ElemType v = std::max(fabs(point[d] - loBound(d, i)),
           fabs(hiBound(d, i) - point[d]));
 
       if (DistanceType::Power == 1)
         sum += v; // v is non-negative.
       else if (DistanceType::Power == 2)
         sum += v * v;
+      else if (DistanceType::Power == INT_MAX)
+        sum = std::max(sum, v);
       else
         sum += std::pow(v, (ElemType) DistanceType::Power);
     }
@@ -648,6 +652,8 @@ inline ElemType CellBound<DistanceType, ElemType>::MaxDistance(
       return maxSum;
     else if (DistanceType::Power == 2)
       return (ElemType) std::sqrt(maxSum);
+    else if (DistanceType::Power == INT_MAX)
+      return maxSum;
     else
       return (ElemType) std::pow((double) maxSum, 1.0 /
           (double) DistanceType::Power);
@@ -667,14 +673,14 @@ inline ElemType CellBound<DistanceType, ElemType>::MaxDistance(
 
   Log::Assert(dim == other.dim);
 
-  ElemType v;
   for (size_t i = 0; i < numBounds; ++i)
+  {
     for (size_t j = 0; j < other.numBounds; ++j)
     {
       ElemType sum = 0;
       for (size_t d = 0; d < dim; d++)
       {
-        v = std::max(fabs(other.hiBound(d, j) - loBound(d, i)),
+        const ElemType v = std::max(fabs(other.hiBound(d, j) - loBound(d, i)),
             fabs(hiBound(d, i) - other.loBound(d, j)));
 
         // The compiler should optimize out this if statement entirely.
@@ -682,6 +688,8 @@ inline ElemType CellBound<DistanceType, ElemType>::MaxDistance(
           sum += v; // v is non-negative.
         else if (DistanceType::Power == 2)
           sum += v * v;
+        else if (DistanceType::Power == INT_MAX)
+          sum = std::max(sum, v);
         else
           sum += std::pow(v, (ElemType) DistanceType::Power);
       }
@@ -689,6 +697,7 @@ inline ElemType CellBound<DistanceType, ElemType>::MaxDistance(
       if (sum > maxSum)
         maxSum = sum;
     }
+  }
 
   // The compiler should optimize out this if statement entirely.
   if (DistanceType::TakeRoot)
@@ -697,6 +706,8 @@ inline ElemType CellBound<DistanceType, ElemType>::MaxDistance(
       return maxSum;
     else if (DistanceType::Power == 2)
       return (ElemType) std::sqrt(maxSum);
+    else if (DistanceType::Power == INT_MAX)
+      return maxSum;
     else
       return (ElemType) std::pow((double) maxSum, 1.0 /
           (double) DistanceType::Power);
@@ -752,6 +763,11 @@ CellBound<DistanceType, ElemType>::RangeDistance(
           loSum += vLo * vLo;
           hiSum += vHi * vHi;
         }
+        else if (DistanceType::Power == INT_MAX)
+        {
+          loSum = std::max(loSum, vLo);
+          hiSum = std::max(hiSum, vHi);
+        }
         else
         {
           loSum += std::pow(vLo, (ElemType) DistanceType::Power);
@@ -772,6 +788,8 @@ CellBound<DistanceType, ElemType>::RangeDistance(
     else if (DistanceType::Power == 2)
       return RangeType<ElemType>((ElemType) std::sqrt(minLoSum),
                                        (ElemType) std::sqrt(maxHiSum));
+    else if (DistanceType::Power == INT_MAX)
+      return RangeType<ElemType>(minLoSum, maxHiSum);
     else
     {
       return RangeType<ElemType>(
@@ -841,12 +859,18 @@ CellBound<DistanceType, ElemType>::RangeDistance(
         loSum += vLo * vLo;
         hiSum += vHi * vHi;
       }
+      else if (DistanceType::Power == INT_MAX)
+      {
+        loSum = std::max(loSum, vLo);
+        hiSum = std::max(hiSum, vHi);
+      }
       else
       {
         loSum += std::pow(vLo, (ElemType) DistanceType::Power);
         hiSum += std::pow(vHi, (ElemType) DistanceType::Power);
       }
     }
+
     if (loSum < minLoSum)
       minLoSum = loSum;
     if (hiSum > maxHiSum)
@@ -860,6 +884,8 @@ CellBound<DistanceType, ElemType>::RangeDistance(
     else if (DistanceType::Power == 2)
       return RangeType<ElemType>((ElemType) std::sqrt(minLoSum),
                                        (ElemType) std::sqrt(maxHiSum));
+    else if (DistanceType::Power == INT_MAX)
+      return RangeType<ElemType>(minLoSum, maxHiSum);
     else
     {
       return RangeType<ElemType>(
@@ -965,9 +991,11 @@ inline bool CellBound<DistanceType, ElemType>::Contains(
   return ContainsAddress(address, loAddress, hiAddress);
 }
 
-
 /**
  * Returns the diameter of the hyperrectangle (that is, the longest diagonal).
+ *
+ * NOTE: this implementation only considers the first bounding box and that does
+ * not make sense.  The method will be removed in mlpack 5.0.0.
  */
 template<typename DistanceType, typename ElemType>
 inline ElemType CellBound<DistanceType, ElemType>::Diameter() const
@@ -983,7 +1011,7 @@ inline ElemType CellBound<DistanceType, ElemType>::Diameter() const
   return d;
 }
 
-//! Serialize the bound object.
+// Serialize the bound object.
 template<typename DistanceType, typename ElemType>
 template<typename Archive>
 void CellBound<DistanceType, ElemType>::serialize(
@@ -1002,5 +1030,5 @@ void CellBound<DistanceType, ElemType>::serialize(
 
 } // namespace mlpack
 
-#endif // MLPACK_CORE_TREE_HRECTBOUND_IMPL_HPP
+#endif // MLPACK_CORE_TREE_CELLBOUND_IMPL_HPP
 

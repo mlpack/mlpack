@@ -251,6 +251,8 @@ class CellBound
   /**
    * Returns the diameter of the hyperrectangle (that is, the longest diagonal).
    */
+  [[deprecated("Method is not applicable to CellBound and will be removed in "
+               "mlpack 5.0.0.")]]
   ElemType Diameter() const;
 
   /**
@@ -260,27 +262,27 @@ class CellBound
   void serialize(Archive& ar, const uint32_t version);
 
  private:
-  //! The precision of the tree element type.
+  // The precision of the tree element type.
   static constexpr size_t order = sizeof(AddressElemType) * CHAR_BIT;
-  //! Maximum number of subrectangles.
+  // Maximum number of subrectangles.
   const size_t maxNumBounds = 10;
-  //! The dimensionality of the bound.
+  // The dimensionality of the bound.
   size_t dim;
-  //! The bounds for each dimension.
+  // The bounds for each dimension.
   RangeType<ElemType>* bounds;
-  //! Lower bounds of subrectangles.
+  // Lower bounds of subrectangles.
   arma::Mat<ElemType> loBound;
-  //! High bounds of subrectangles.
+  // High bounds of subrectangles.
   arma::Mat<ElemType> hiBound;
-  //! The numbre of subrectangles.
+  // The numbre of subrectangles.
   size_t numBounds;
-  //! The lowest address that the bound may contain.
+  // The lowest address that the bound may contain.
   arma::Col<AddressElemType> loAddress;
-  //! The highest address that the bound may contain.
+  // The highest address that the bound may contain.
   arma::Col<AddressElemType> hiAddress;
-  //! The minimal width of the outer rectangle.
+  // The minimal width of the outer rectangle.
   ElemType minWidth;
-  //! The instantiated distance metric (likely has size 0).
+  // The instantiated distance metric (likely has size 0).
   DistanceType distance;
 
   /**

@@ -630,6 +630,49 @@ TEST_CASE("HRectBoundContains", "[TreeTest]")
   REQUIRE(b.Contains(point));
 }
 
+TEMPLATE_TEST_CASE("HRectBoundChebyshevDistanceTest", "[TreeTest]",
+    (LMetric<INT_MAX, true>), (LMetric<INT_MAX, false>))
+{
+  typedef TestType MetricType;
+
+  // Test that the HRectBound properly handles the Chebyshev distance with the
+  // TakeRoot template parameter set to both false and true.
+  HRectBound<MetricType, double> b1(3), b2(3);
+
+  b1[0] = Range(1.0, 3.0);
+  b1[1] = Range(10.0, 12.0);
+  b1[2] = Range(0.0, 1.0);
+
+  b2[0] = Range(5.0, 6.0);
+  b2[1] = Range(5.0, 6.0);
+  b2[2] = Range(5.0, 6.0);
+
+  arma::vec point({ 3.0, 4.0, 5.0 });
+
+  REQUIRE(b1.MinDistance(point) == Approx(6.0));
+  REQUIRE(b1.MaxDistance(point) == Approx(8.0));
+  REQUIRE(b1.RangeDistance(point).Lo() == Approx(6.0));
+  REQUIRE(b1.RangeDistance(point).Hi() == Approx(8.0));
+
+  REQUIRE(b2.MinDistance(point) == Approx(2.0));
+  REQUIRE(b2.MaxDistance(point) == Approx(3.0));
+  REQUIRE(b2.RangeDistance(point).Lo() == Approx(2.0));
+  REQUIRE(b2.RangeDistance(point).Hi() == Approx(3.0));
+
+  REQUIRE(b1.Diameter() == Approx(2.0));
+  REQUIRE(b2.Diameter() == Approx(1.0));
+
+  REQUIRE(b1.MinDistance(b2) == Approx(4.0));
+  REQUIRE(b1.MaxDistance(b2) == Approx(7.0));
+  REQUIRE(b1.RangeDistance(b2).Lo() == Approx(4.0));
+  REQUIRE(b1.RangeDistance(b2).Hi() == Approx(7.0));
+
+  REQUIRE(b2.MinDistance(b1) == Approx(4.0));
+  REQUIRE(b2.MaxDistance(b1) == Approx(7.0));
+  REQUIRE(b2.RangeDistance(b1).Lo() == Approx(4.0));
+  REQUIRE(b2.RangeDistance(b1).Hi() == Approx(7.0));
+}
+
 TEST_CASE("TestBallBound", "[TreeTest]")
 {
   BallBound<> b1;
