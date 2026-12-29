@@ -49,7 +49,7 @@ std::cout << arma::accu(predictions == 2) << " test points classified as class "
 
  * [`LogisticRegression`](logistic_regression.md)
  * [mlpack classifiers](../modeling.md#classification)
- * [UFLDL Softmax Regression Tutorial](http://deeplearning.stanford.edu/tutorial/supervised/SoftmaxRegression/)
+ * [UFLDL Softmax Regression Tutorial](https://deeplearning.stanford.edu/tutorial/supervised/SoftmaxRegression/)
 
 ### Constructors
 
