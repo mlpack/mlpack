@@ -22,6 +22,7 @@ add_executable(mlpack_test
   ann/init_rules_test.cpp
   ann/ksinit_test.cpp
   ann/loss_functions_test.cpp
+  ann/quantization_test.cpp
   ann/recurrent_network_test.cpp
 
   ann/async_learning_test.cpp
