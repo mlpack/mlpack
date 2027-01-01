@@ -92,9 +92,20 @@ bool LoadARFF(const std::string& filename,
         ++it; // Ignore the dimension name.
         ++it;
         // Collect all of the remaining tokens, which represent the dimension.
+        // A token that starts with '%' begins an inline comment, so everything
+        // after it is ignored.  Note that a category inside a (not yet closed)
+        // set of categories may itself contain a '%', so the comment check is
+        // skipped in that case.
         std::string dimType = "";
         while (it != tok.end())
+        {
+          const bool inCategorySet = !dimType.empty() && dimType[0] == '{' &&
+              dimType.find('}') == std::string::npos;
+          if (!inCategorySet && !(*it).empty() && (*it)[0] == '%')
+            break;
+
           dimType += *(it++);
+        }
         std::string origDimType(dimType); // We may need the original cases.
         std::transform(dimType.begin(), dimType.end(), dimType.begin(),
             ::tolower);
@@ -107,7 +118,7 @@ bool LoadARFF(const std::string& filename,
         {
           types.push_back(true); // The feature is categorical.
         }
-        else if (dimType[0] == '{')
+        else if (!dimType.empty() && dimType[0] == '{')
         {
           // The feature is categorical, and we have all the types right here.
           // Note that categories are case-sensitive, and so we must use the
@@ -148,6 +159,22 @@ bool LoadARFF(const std::string& filename,
           }
 
           categoryStrings[dimensionality - 1] = std::move(categories);
+        }
+        else
+        {
+          // The attribute type is not one that we understand (for instance, the
+          // ARFF 'date' type is not supported).  We cannot skip such an
+          // attribute, because then the types of all subsequent attributes
+          // would be shifted by one; so this is an error instead.
+          std::stringstream error;
+          error << "LoadARFF(): line " << headerLines << ": unsupported "
+              << "@attribute type '" << origDimType << "'.";
+          if (fatal)
+            Log::Fatal << error.str() << std::endl;
+          else
+            Log::Warn << error.str() << std::endl;
+
+          return false;
         }
       }
       else if (annotation == "@data")
