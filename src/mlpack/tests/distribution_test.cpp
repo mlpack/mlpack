@@ -1456,6 +1456,68 @@ TEMPLATE_TEST_CASE("LaplaceDistributionLogProbabilityTest",
 }
 
 /**
+ * Laplace samples fall on both sides of the mean, with mean absolute deviation
+ * equal to the scale and P(|x - mean| > 2 * scale) = exp(-2).
+ */
+TEMPLATE_TEST_CASE("LaplaceDistributionRandomTest", "[DistributionTest]",
+    float, double)
+{
+  using ElemType = TestType;
+  using VecType = arma::Col<ElemType>;
+  using MatType = arma::Mat<ElemType>;
+
+  LaplaceDistribution<MatType> l(VecType("2.0"), 3.0);
+
+  const size_t trials = 10000;
+  arma::vec deviations(trials);
+  for (size_t i = 0; i < trials; ++i)
+    deviations(i) = l.Random()(0) - 2.0;
+
+  REQUIRE(arma::accu(deviations < 0) / double(trials) ==
+      Approx(0.5).margin(0.05));
+  REQUIRE(arma::accu(deviations > 0) / double(trials) ==
+      Approx(0.5).margin(0.05));
+  REQUIRE(arma::mean(arma::abs(deviations)) == Approx(3.0).margin(0.3));
+  REQUIRE(arma::accu(arma::abs(deviations) > 6.0) / double(trials) ==
+      Approx(std::exp(-2.0)).margin(0.03));
+}
+
+/**
+ * Each dimension of a multivariate Laplace sample is drawn independently.
+ */
+TEMPLATE_TEST_CASE("LaplaceDistributionMultivariateRandomTest",
+    "[DistributionTest]", float, double)
+{
+  using ElemType = TestType;
+  using VecType = arma::Col<ElemType>;
+  using MatType = arma::Mat<ElemType>;
+
+  const VecType mean("2.0 -1.0 0.5");
+  LaplaceDistribution<MatType> l(mean, 0.5);
+
+  const size_t trials = 10000;
+  MatType samples(3, trials);
+  for (size_t i = 0; i < trials; ++i)
+    samples.col(i) = l.Random();
+
+  for (size_t d = 0; d < 3; ++d)
+  {
+    REQUIRE(arma::accu(samples.row(d) < mean(d)) / double(trials) ==
+        Approx(0.5).margin(0.05));
+    REQUIRE(arma::accu(arma::abs(samples.row(d) - mean(d))) /
+        double(trials) == Approx(0.5).margin(0.05));
+
+    // Neither the coordinates nor their distances from the mean correlate.
+    const size_t e = (d + 1) % 3;
+    REQUIRE(arma::as_scalar(arma::cor(samples.row(d).t(),
+        samples.row(e).t())) == Approx(0.0).margin(0.05));
+    REQUIRE(arma::as_scalar(arma::cor(
+        arma::abs(samples.row(d).t() - mean(d)),
+        arma::abs(samples.row(e).t() - mean(e)))) == Approx(0.0).margin(0.07));
+  }
+}
+
+/**
  * Regression distribution serialization test.
  */
 TEST_CASE("RegressionDistributionTest", "[DistributionTest]")

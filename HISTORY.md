@@ -8,6 +8,8 @@ _????-??-??_
    classification, where the right child would have exactly `minimumLeafSize`
    points (#4306).
 
+ * Fix `LaplaceDistribution::Random()`, which never sampled below the mean.
+
 ## mlpack 4.9.0
 
 _2026-12-18_
