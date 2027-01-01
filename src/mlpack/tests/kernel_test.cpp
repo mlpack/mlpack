@@ -420,3 +420,29 @@ TEST_CASE("CauchyKernelTest", "[KernelTest]")
   REQUIRE(ck.Evaluate(a, b) == Approx(0.92592588).epsilon(1e-7));
   REQUIRE(ck.Evaluate(b, a) == Approx(0.92592588).epsilon(1e-7));
 }
+/**
+ * Ensure TriangularKernel::Evaluate(distance) matches
+ * TriangularKernel::Evaluate(a, b) for non-unit bandwidths.
+ */
+TEST_CASE("TriangularKernelNonUnitBandwidthTest", "[KernelTest]")
+{
+  const double bandwidth = 3.0;
+  mlpack::TriangularKernel tk(bandwidth);
+
+  arma::vec a = { 0.0, 0.0 };
+  arma::vec b = { 2.0, 0.0 };
+  arma::vec c = { 3.0, 0.0 };
+  arma::vec d = { 4.5, 0.0 };
+
+  REQUIRE(tk.Evaluate(0.0) == Approx(1.0));
+  REQUIRE(tk.Evaluate(a, a) == Approx(tk.Evaluate(0.0)));
+
+  REQUIRE(tk.Evaluate(2.0) == Approx(1.0 / 3.0));
+  REQUIRE(tk.Evaluate(a, b) == Approx(tk.Evaluate(2.0)));
+
+  REQUIRE(tk.Evaluate(3.0) == Approx(0.0).margin(1e-12));
+  REQUIRE(tk.Evaluate(a, c) == Approx(tk.Evaluate(3.0)).margin(1e-12));
+
+  REQUIRE(tk.Evaluate(4.5) == Approx(0.0).margin(1e-12));
+  REQUIRE(tk.Evaluate(a, d) == Approx(tk.Evaluate(4.5)).margin(1e-12));
+}
