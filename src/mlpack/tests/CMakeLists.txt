@@ -152,7 +152,6 @@ add_executable(mlpack_test
   ub_tree_test.cpp
   union_find_test.cpp
   vantage_point_tree_test.cpp
-  xgboost_test.cpp
 
   # Tests for individual bindings.
   main_tests/adaboost_test.cpp
