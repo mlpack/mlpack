@@ -8,6 +8,9 @@ _????-??-??_
    classification, where the right child would have exactly `minimumLeafSize`
    points (#4306).
 
+ * Fix `TriangularKernel::Evaluate(distance)` and `Gradient()` for bandwidths
+   other than 1.
+
 ## mlpack 4.9.0
 
 _2026-12-18_

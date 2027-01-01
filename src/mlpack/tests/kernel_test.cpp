@@ -409,6 +409,33 @@ TEST_CASE("PSpectrumStringEvaluateTest", "[KernelTest]")
 }
 
 /**
+ * Triangular kernel test: both Evaluate() overloads and Gradient() must follow
+ * max(0, 1 - distance / bandwidth).
+ */
+TEST_CASE("TriangularKernelTest", "[KernelTest]")
+{
+  // The distance between these points is 3.
+  arma::vec a = "0 0";
+  arma::vec b = "1.8 2.4";
+
+  TriangularKernel wide(5.0);
+  REQUIRE(wide.Evaluate(a, b) == Approx(0.4).epsilon(1e-7));
+  REQUIRE(wide.Evaluate(a, a) == Approx(1.0).epsilon(1e-7));
+  REQUIRE(wide.Evaluate(3.0) == Approx(0.4).epsilon(1e-7));
+  REQUIRE(wide.Evaluate(0.0) == Approx(1.0).epsilon(1e-7));
+  REQUIRE(wide.Evaluate(6.0) == 0.0);
+  REQUIRE(wide.Gradient(3.0) == Approx(-0.2).epsilon(1e-7));
+  REQUIRE(wide.Gradient(6.0) == 0.0);
+  REQUIRE(std::isnan(wide.Gradient(5.0)));
+
+  TriangularKernel narrow(0.5);
+  REQUIRE(narrow.Evaluate(0.25) == Approx(0.5).epsilon(1e-7));
+  REQUIRE(narrow.Evaluate(0.75) == 0.0);
+  REQUIRE(narrow.Gradient(0.25) == Approx(-2.0).epsilon(1e-7));
+  REQUIRE(narrow.Gradient(0.75) == 0.0);
+}
+
+/**
  * Cauchy Kernel test.
  */
 TEST_CASE("CauchyKernelTest", "[KernelTest]")
