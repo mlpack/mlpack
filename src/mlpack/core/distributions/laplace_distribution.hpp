@@ -132,10 +132,14 @@ class LaplaceDistribution
    */
   VecType Random() const
   {
-    VecType result(distMean.n_elem);
-    result.randu();
-    result = distMean + scale *
-        log(1.0 + 2.0 * sign(result - 0.5) * (result - 0.5));
+    // Invert the cumulative distribution function in each dimension.
+    VecType u(distMean.n_elem);
+    u.randu();
+    // 2 * min(u, 1 - u) equals 1 - 2 * |u - 0.5|, but does not round away a
+    // very small u.  The clamp keeps log() finite when u is exactly 0.
+    VecType tail = 2.0 * min(u, 1.0 - u);
+    tail.clamp(std::numeric_limits<ElemType>::min(), 1.0);
+    VecType result = distMean - scale * (sign(u - 0.5) % log(tail));
     return result;
   }
 
