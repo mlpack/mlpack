@@ -595,6 +595,46 @@ TEST_CASE("GELUExactFunctionTest", "[ActivationFunctionsTest]")
 }
 
 /**
+ * Test that the GELU functions keep their negative tail, where 1 + tanh(u) and
+ * 1 + erf(x / sqrt(2)) would cancel.
+ */
+TEST_CASE("GELUFunctionNegativeTailTest", "[ActivationFunctionsTest]")
+{
+  // Calculated with mpmath as x / (1 + exp(-2u)),
+  // u = sqrt(2 / pi) * (x + 0.044715 * x^3).
+  const arma::colvec input("-4 -6 -8 -10 -20");
+  const arma::colvec desired("-7.024594819e-5 -8.439646701e-11 "
+                             "-3.107782938e-21 -1.204092348e-37 "
+                             "-3.375450956e-261");
+
+  arma::colvec output;
+  GELUFunction::Fn(input, output);
+  for (size_t i = 0; i < input.n_elem; ++i)
+  {
+    REQUIRE(GELUFunction::Fn(input(i)) == Approx(desired(i)).epsilon(1e-9));
+    REQUIRE(output(i) == Approx(desired(i)).epsilon(1e-9));
+  }
+}
+
+TEST_CASE("GELUExactFunctionNegativeTailTest", "[ActivationFunctionsTest]")
+{
+  // Calculated with mpmath as 0.5 * x * erfc(-x / sqrt(2)).
+  const arma::colvec input("-6 -8 -10 -20 -30");
+  const arma::colvec desired("-5.91952587e-9 -4.976768459e-15 "
+                             "-7.619853024e-23 -5.507248237e-88 "
+                             "-1.472014178e-196");
+
+  arma::colvec output;
+  GELUExactFunction::Fn(input, output);
+  for (size_t i = 0; i < input.n_elem; ++i)
+  {
+    REQUIRE(GELUExactFunction::Fn(input(i)) ==
+        Approx(desired(i)).epsilon(1e-9));
+    REQUIRE(output(i) == Approx(desired(i)).epsilon(1e-9));
+  }
+}
+
+/**
  * Basic test of the Elliot function.
  */
 TEST_CASE("ElliotFunctionTest", "[ActivationFunctionsTest]")

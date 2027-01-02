@@ -40,8 +40,9 @@ class GELUFunction
   template<typename ElemType>
   static ElemType Fn(const ElemType x)
   {
-    return (x / 2) *
-        (1 + std::tanh(std::sqrt(2 / arma::Datum<ElemType>::pi) *
+    // (x / 2) * (1 + tanh(u)) is x / (1 + exp(-2u)); 1 + tanh(u) would cancel
+    // for x < 0.
+    return x / (1 + std::exp(-2 * std::sqrt(2 / arma::Datum<ElemType>::pi) *
         (x + ElemType(0.044715) * std::pow(x, ElemType(3)))));
   }
 
@@ -56,8 +57,7 @@ class GELUFunction
   {
     typedef typename InputVecType::elem_type ElemType;
 
-    y = (x / 2) %
-        (1 + tanh(std::sqrt(2 / arma::Datum<ElemType>::pi) *
+    y = x / (1 + exp(-2 * std::sqrt(2 / arma::Datum<ElemType>::pi) *
         (x + ElemType(0.044715) * pow(x, ElemType(3)))));
   }
 
