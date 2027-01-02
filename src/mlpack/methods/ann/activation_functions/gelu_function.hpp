@@ -72,12 +72,13 @@ class GELUFunction
   static ElemType Deriv(const ElemType x, const ElemType /* y */)
   {
     if (x < -10) return 0; // catch overflows
-    return ElemType(0.5) * std::tanh(ElemType(0.0356774) *
-        std::pow(x, ElemType(3)) + ElemType(0.797885) * x) +
+    const ElemType a = ElemType(0.0356774) * std::pow(x, ElemType(3)) +
+        ElemType(0.797885) * x;
+    // 0.5 * (1 + tanh(a)) is 1 / (1 + exp(-2a)); the sum would cancel for
+    // x < 0.
+    return 1 / (1 + std::exp(-2 * a)) +
         (ElemType(0.0535161) * std::pow(x, ElemType(3)) +
-         ElemType(0.398942) * x) *
-         std::pow(1 / std::cosh(ElemType(0.0356774) * std::pow(x, 3) +
-         ElemType(0.797885) * x), 2) + ElemType(0.5);
+         ElemType(0.398942) * x) * std::pow(1 / std::cosh(a), 2);
   }
 
   /**
@@ -94,11 +95,12 @@ class GELUFunction
   {
     typedef typename InputVecType::elem_type ElemType;
 
-    dy = ElemType(0.5) * tanh(ElemType(0.0356774) * pow(x, ElemType(3)) +
-        ElemType(0.797885) * x) + (ElemType(0.0535161) * pow(x, ElemType(3)) +
-        ElemType(0.398942) * x) %
-        pow(1 / cosh(ElemType(0.0356774) * pow(x, ElemType(3)) +
-        ElemType(0.797885) * x), 2) + ElemType(0.5);
+    // a = sqrt(2 / pi) * (x + 0.044715 * x^3), kept in dy.
+    dy = ElemType(0.0356774) * pow(x, ElemType(3)) + ElemType(0.797885) * x;
+    // 0.5 * (1 + tanh(a)) is 1 / (1 + exp(-2a)); the sum would cancel for
+    // x < 0.
+    dy = 1 / (1 + exp(-2 * dy)) + (ElemType(0.0535161) * pow(x, ElemType(3)) +
+        ElemType(0.398942) * x) % pow(1 / cosh(dy), 2);
     dy(find(x < -10)).fill(0); // catch overflows
   }
 }; // class GELUFunction
