@@ -8,6 +8,9 @@ _????-??-??_
    classification, where the right child would have exactly `minimumLeafSize`
    points (#4306).
 
+ * Fix cancellation in `GELUFunction` and `GELUExactFunction` for negative
+   inputs, and in `GELUFunction::Deriv()` (#4328).
+
 ## mlpack 4.9.0
 
 _2026-12-18_
