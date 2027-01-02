@@ -87,21 +87,14 @@ class ZScoreNormalization
     }
 
     // Subtract mean from existing rating and divide it by stddev.
-    // TODO: consider using spmat::transform() instead of spmat iterators
-    // TODO: http://arma.sourceforge.net/docs.html#transform
-    arma::sp_mat::iterator it = cleanedData.begin();
-    arma::sp_mat::iterator it_end = cleanedData.end();
-    for (; it != it_end; ++it)
+    cleanedData.transform([this](double rating)
     {
-      double tmp = (*it - mean) / stddev;
+      const double tmp = (rating - mean) / stddev;
 
       // The algorithm omits rating of zero. If normalized rating equals zero,
       // it is set to the smallest positive float value.
-      if (tmp == 0)
-        tmp = std::numeric_limits<float>::min();
-
-      *it = tmp;
-    }
+      return (tmp == 0) ? std::numeric_limits<float>::min() : tmp;
+    });
   }
 
   /**
