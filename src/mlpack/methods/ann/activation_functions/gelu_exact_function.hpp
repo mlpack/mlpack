@@ -33,14 +33,16 @@ class GELUExactFunction
   //! Compute the exact GELU function for a single value.
   static double Fn(const double x)
   {
-    return 0.5 * x * (1.0 + std::erf(x / std::sqrt(2.0)));
+    // 1 + erf(x / sqrt(2)) is erfc(-x / sqrt(2)); the sum would cancel for
+    // x < 0.
+    return 0.5 * x * std::erfc(-x / std::sqrt(2.0));
   }
 
   //! Compute the exact GELU function for matrices/vectors.
   template<typename InputVecType, typename OutputVecType>
   static void Fn(const InputVecType& x, OutputVecType& y)
   {
-    y = 0.5 * x % (1.0 + erf(x / std::sqrt(2.0)));
+    y = 0.5 * x % erfc(-x / std::sqrt(2.0));
   }
 
   // Compute the first derivative of the exact GELU function for a single value
